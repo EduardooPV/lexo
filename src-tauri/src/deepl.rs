@@ -54,8 +54,22 @@ fn check_status(code: u16) -> Result<(), String> {
     }
 }
 
-fn request_body(text: &str, target: &str, formality: &str) -> serde_json::Value {
-    let mut body = serde_json::json!({ "text": [text], "target_lang": target });
+/// `prefer_quality_optimized` asks DeepL for its higher-quality model where the
+/// language pair has one and quietly falls back to the classic model where not.
+fn request_body(
+    text: &str,
+    target: &str,
+    source: Option<&str>,
+    formality: &str,
+) -> serde_json::Value {
+    let mut body = serde_json::json!({
+        "text": [text],
+        "target_lang": target,
+        "model_type": "prefer_quality_optimized",
+    });
+    if let Some(source) = source {
+        body["source_lang"] = source.into();
+    }
     match formality {
         "more" => body["formality"] = "prefer_more".into(),
         "less" => body["formality"] = "prefer_less".into(),
@@ -86,6 +100,19 @@ fn initial_target<'a>(text: &str, primary: &'a str, secondary: &'a str) -> &'a s
     }
 }
 
+/// The source language implied by a pinned target: the other half of the
+/// primary/secondary pair. Anything outside the pair is left to DeepL.
+fn pinned_source<'a>(primary: &'a str, secondary: &'a str, target: &str) -> Option<&'a str> {
+    let other = if target == primary {
+        secondary
+    } else if target == secondary {
+        primary
+    } else {
+        return None;
+    };
+    Some(base(other))
+}
+
 fn next_target<'a>(
     primary: &'a str,
     secondary: &'a str,
@@ -102,20 +129,21 @@ fn next_target<'a>(
     })
 }
 
-async fn deepl_translate(
+async fn post_translation(
     client: &reqwest::Client,
     text: &str,
     target: &str,
+    source: Option<&str>,
     key: &str,
     formality: &str,
-) -> Result<(String, String), String> {
-    let body = serde_json::to_vec(&request_body(text, target, formality))
+) -> Result<reqwest::Response, String> {
+    let body = serde_json::to_vec(&request_body(text, target, source, formality))
         .map_err(|error| format!("encode_error: {error}"))?;
     if body.len() > DEEPL_BODY_LIMIT {
         return Err("too_large: This translation exceeds the DeepL request size.".into());
     }
 
-    let response = client
+    client
         .post(deepl_endpoint(key, "translate"))
         .timeout(Duration::from_secs(10))
         .header("Authorization", format!("DeepL-Auth-Key {key}"))
@@ -123,7 +151,23 @@ async fn deepl_translate(
         .body(body)
         .send()
         .await
-        .map_err(|e| format!("network_error: {e}"))?;
+        .map_err(|e| format!("network_error: {e}"))
+}
+
+async fn deepl_translate(
+    client: &reqwest::Client,
+    text: &str,
+    target: &str,
+    source: Option<&str>,
+    key: &str,
+    formality: &str,
+) -> Result<(String, String), String> {
+    let mut response = post_translation(client, text, target, source, key, formality).await?;
+    // A source language DeepL does not accept must not break the translation:
+    // ask again and let it detect the language itself.
+    if source.is_some() && response.status().as_u16() == 400 {
+        response = post_translation(client, text, target, None, key, formality).await?;
+    }
 
     check_status(response.status().as_u16())?;
 
@@ -148,10 +192,17 @@ async fn translate_target(
     client: &reqwest::Client,
     text: &str,
     target: String,
+    source: Option<&str>,
     key: &str,
     formality: &str,
 ) -> Result<TranslationResult, String> {
-    if let Some(hit) = cache_lookup(app, text, &target, formality) {
+    // A pinned source can translate differently from auto-detection, so the two
+    // must not share a cache entry.
+    let scope = match source {
+        Some(source) => format!("{source}>{target}"),
+        None => target.clone(),
+    };
+    if let Some(hit) = cache_lookup(app, text, &scope, formality) {
         return Ok(TranslationResult {
             text: hit.text,
             detected_source: hit.detected,
@@ -161,8 +212,8 @@ async fn translate_target(
     }
 
     let (translated, detected_source) =
-        deepl_translate(client, text, &target, key, formality).await?;
-    cache_store(app, text, &target, formality, &translated, &detected_source);
+        deepl_translate(client, text, &target, source, key, formality).await?;
+    cache_store(app, text, &scope, formality, &translated, &detected_source);
     Ok(TranslationResult {
         text: translated,
         detected_source,
@@ -197,14 +248,22 @@ pub(crate) async fn translate_text(
     };
     let state = app.state::<AppState>();
     let client = &state.http;
-    let mut result = translate_target(app, client, &text, target, key, formality).await?;
+    // Only a direction the user pinned tells us the source; in auto mode DeepL
+    // detects it, and a wrong guess of ours would be worse than its own.
+    let source = if auto {
+        None
+    } else {
+        pinned_source(primary, secondary, &target)
+    };
+    let mut result = translate_target(app, client, &text, target, source, key, formality).await?;
 
     let initial_cached = result.cached;
     if auto {
         if let Some(retry) =
             next_target(primary, secondary, &result.target, &result.detected_source)
         {
-            result = translate_target(app, client, &text, retry.into(), key, formality).await?;
+            result =
+                translate_target(app, client, &text, retry.into(), None, key, formality).await?;
         }
     }
 
@@ -350,7 +409,7 @@ mod tests {
         assert_eq!(next_target("ES", "DE", "DE", "DE"), Some("ES"));
         assert_eq!(next_target("ES", "DE", "DE", "ES"), None);
         assert_eq!(next_target("DE", "ES", "DE", "IT"), None);
-        assert_eq!(initial_target("action", "PT-PT", "EN-GB"), "EN-GB");
+        assert_eq!(initial_target("action", "PT-PT", "EN-GB"), "PT-PT");
         assert_eq!(
             initial_target("the build failed", "PT-PT", "EN-GB"),
             "PT-PT"
@@ -360,19 +419,39 @@ mod tests {
 
     #[test]
     fn sends_only_the_selected_target_and_supported_formality_parameters() {
-        let auto = request_body("hello", "DE", "default");
+        let auto = request_body("hello", "DE", None, "default");
         assert_eq!(
             auto,
-            serde_json::json!({"text": ["hello"], "target_lang": "DE"})
+            serde_json::json!({
+                "text": ["hello"],
+                "target_lang": "DE",
+                "model_type": "prefer_quality_optimized",
+            })
         );
         assert_eq!(
-            request_body("hello", "DE", "more")["formality"],
+            request_body("hello", "DE", None, "more")["formality"],
             "prefer_more"
         );
         assert_eq!(
-            request_body("hello", "DE", "less")["formality"],
+            request_body("hello", "DE", None, "less")["formality"],
             "prefer_less"
         );
+    }
+
+    #[test]
+    fn sends_the_source_language_only_when_one_is_given() {
+        let pinned = request_body("bank", "PT-BR", Some("EN"), "default");
+        assert_eq!(pinned["source_lang"], "EN");
+        assert!(request_body("bank", "PT-BR", None, "default")
+            .get("source_lang")
+            .is_none());
+    }
+
+    #[test]
+    fn a_pinned_target_implies_the_other_language_of_the_pair() {
+        assert_eq!(pinned_source("PT-BR", "EN-US", "PT-BR"), Some("EN"));
+        assert_eq!(pinned_source("PT-BR", "EN-US", "EN-US"), Some("PT"));
+        assert_eq!(pinned_source("PT-BR", "EN-US", "DE"), None);
     }
 
     #[test]

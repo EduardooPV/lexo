@@ -65,7 +65,7 @@ impl Cache {
 
 fn cache_key(text: &str, target: &str, formality: &str) -> String {
     let normalized = text.replace("\r\n", "\n");
-    let mut key = format!("v3\u{1}{target}\u{1}{formality}\u{1}");
+    let mut key = format!("v4\u{1}{target}\u{1}{formality}\u{1}");
     let mut in_space = false;
     for ch in normalized.trim().chars() {
         let space = matches!(ch, ' ' | '\t');
