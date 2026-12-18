@@ -193,11 +193,10 @@ pub(crate) fn guess_target(text: &str) -> &'static str {
     if pt != en {
         return if pt > en { "EN" } else { "PT" };
     }
-    if lowered.contains(['w', 'y', 'k']) {
-        "PT"
-    } else {
-        "EN"
-    }
+    // Nothing decides it (a lone word, say): assume English going to Portuguese.
+    // If that is wrong, DeepL reports the same language back and `translate_text`
+    // retries the other direction.
+    "PT"
 }
 
 #[cfg(test)]
