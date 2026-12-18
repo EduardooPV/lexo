@@ -21,6 +21,7 @@ let requestedHeight = 0;
 let requestedContentHeight = 0;
 let requestedZoom = 1;
 let customHeight = false;
+let currentView = '';
 let resizeTimer = 0;
 let pendingResize = Promise.resolve();
 
@@ -51,6 +52,24 @@ function resizeToContentHeight(height) {
   pendingResize = request;
 }
 
+function setCustomHeight(value) {
+  customHeight = value;
+  el('app').classList.toggle('is-custom-height', value);
+}
+
+const INPUT_MAX_HEIGHT = 220;
+
+// The input grows with what is typed or pasted, up to a limit, then scrolls.
+// In a user-sized window the layout stretches it instead.
+export function growInput() {
+  const input = el('src');
+  input.style.height = '';
+  if (!customHeight && input.scrollHeight > input.clientHeight) {
+    input.style.height = `${Math.min(input.scrollHeight + 2, INPUT_MAX_HEIGHT)}px`;
+  }
+  fitWindow();
+}
+
 export function hasCustomHeight() {
   return customHeight;
 }
@@ -71,8 +90,7 @@ window.addEventListener('resize', () => {
     await pendingResize;
     if (!requestedHeight) return;
     if (Math.abs(window.innerHeight - requestedHeight) > 4) {
-      customHeight = true;
-      el('app').classList.add('is-custom-height');
+      setCustomHeight(true);
     } else if (!customHeight) {
       fitWindow();
     }
@@ -105,6 +123,13 @@ export function needsWelcome() {
 export function showView(name) {
   const view = name === 'main' && needsWelcome() ? 'welcome' : name;
   if (!Object.hasOwn(VIEWS, view)) return;
+  // Each page gets its own height; a height the user dragged only holds while
+  // they stay on the same page.
+  if (view !== currentView) {
+    setCustomHeight(false);
+    el('src').style.height = '';
+  }
+  currentView = view;
   Object.entries(VIEWS).forEach(([key, node]) => { node.hidden = key !== view; });
   el('app').scrollTop = 0;
   VIEWS[view].scrollTop = 0;

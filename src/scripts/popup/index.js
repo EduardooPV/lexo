@@ -5,7 +5,7 @@ import { detectedSpeechLanguage, guessSpokenLanguage, isSpeechAvailable, loadVoi
 import { DEFAULT_APPEARANCE, applyAppearance } from '../shared/theme.js';
 import { dirBadge, el, out, outputCard, src, status, VIEWS } from './dom.js';
 import { DEFAULT_SETTINGS, state } from './state.js';
-import { fail, fitWindow, showView } from './views.js';
+import { fail, fitWindow, growInput, showView } from './views.js';
 import { cycleDirection, resetLongTextConfirmation, selectTarget, translate, updateBadge } from './translate.js';
 import { exportHistory, loadHistory, renderHistory } from './history.js';
 import { applyLanguageSettings, buildLanguageSelects, loadSettings, refreshUsage, renderUsageHint, saveAll } from './settings.js';
@@ -41,6 +41,7 @@ src.addEventListener('keydown', (event) => {
 
 src.addEventListener('input', () => {
   resetLongTextConfirmation();
+  growInput();
   if (state.lastResult && src.value.trim() !== state.lastResult.sourceText) {
     state.lastResult = null;
     updateBadge();
@@ -252,6 +253,7 @@ api.listen('popup-shown', (event) => {
   if (clipboard.trim()) {
     src.value = clipboard;
     resetLongTextConfirmation();
+    growInput();
     state.lastResult = null;
     translate();
   }

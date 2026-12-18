@@ -17,6 +17,8 @@ body{
   border-radius: 12px;
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   max-height: 100vh;
   min-height: 100%;
 }
@@ -118,6 +120,8 @@ textarea{
   min-height: 66px;
   padding: 12px 14px;
   resize: vertical;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -136,7 +140,13 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 .io-tools .btn--icon{ border-color: var(--border); color: var(--gray); }
 .io-tools .btn--icon:hover:not(:disabled){ background: var(--hover); color: var(--ink); }
 
+@keyframes card-in{
+  from{ opacity: 0; transform: translateY(6px); }
+  to{ opacity: 1; transform: none; }
+}
+
 .output-card{
+  animation: card-in .18s ease-out;
   margin-top: 14px;
   padding: 14px 16px;
   background: var(--surface);
@@ -267,6 +277,8 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
   gap: 6px;
   max-height: 300px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   margin: 0 -4px;
   padding: 0 4px;
 }
