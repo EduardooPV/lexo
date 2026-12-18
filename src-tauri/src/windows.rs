@@ -138,19 +138,74 @@ pub fn hide_mini(app: AppHandle) {
 
 pub(crate) const POPUP_BASE_WIDTH: f64 = 520.0;
 const POPUP_MIN_HEIGHT: f64 = 120.0;
+const SCREEN_MARGIN: f64 = 12.0;
+
+/// Usable screen area (physical pixels) around the window: x, y, width, height.
+fn work_area_of(win: &WebviewWindow) -> Option<(i32, i32, i32, i32)> {
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| win.primary_monitor().ok().flatten())?;
+    let usable = monitor.work_area();
+    Some((
+        usable.position.x,
+        usable.position.y,
+        usable.size.width as i32,
+        usable.size.height as i32,
+    ))
+}
+
+/// Largest popup height (logical pixels) that fits the screen.
+fn max_popup_height(win: &WebviewWindow, scale: f64) -> f64 {
+    match work_area_of(win) {
+        Some((_, _, _, h)) => (h as f64 / scale - 2.0 * SCREEN_MARGIN).max(POPUP_MIN_HEIGHT),
+        None => f64::MAX,
+    }
+}
+
+/// Moves the window up or left when a resize pushed it past the screen edge.
+fn keep_on_screen(win: &WebviewWindow) {
+    let (Some((ax, ay, aw, ah)), Ok(pos), Ok(size)) =
+        (work_area_of(win), win.outer_position(), win.outer_size())
+    else {
+        return;
+    };
+    let margin = (SCREEN_MARGIN * win.scale_factor().unwrap_or(1.0)) as i32;
+    let x = pos
+        .x
+        .min(ax + aw - size.width as i32 - margin)
+        .max(ax + margin);
+    let y = pos
+        .y
+        .min(ay + ah - size.height as i32 - margin)
+        .max(ay + margin);
+    if (x, y) != (pos.x, pos.y) {
+        let _ = win.set_position(PhysicalPosition::new(x, y));
+    }
+}
 
 /// Sets the popup height (logical pixels) and leaves the width alone, so a
 /// width the user dragged out is not snapped back on every content change.
+/// The height is capped to the screen and the window is nudged back on screen;
+/// the height actually applied is returned so the page can tell its own resize
+/// from one the user made.
 #[tauri::command]
-pub fn resize_window(app: AppHandle, height: f64) {
-    if let Some(win) = app.get_webview_window("popup") {
-        let scale = win.scale_factor().unwrap_or(1.0);
-        let width = win
-            .inner_size()
-            .map(|size| size.width as f64 / scale)
-            .unwrap_or(POPUP_BASE_WIDTH);
-        let _ = win.set_size(tauri::LogicalSize::new(width, height.max(POPUP_MIN_HEIGHT)));
-    }
+pub fn resize_window(app: AppHandle, height: f64) -> f64 {
+    let Some(win) = app.get_webview_window("popup") else {
+        return height;
+    };
+    let scale = win.scale_factor().unwrap_or(1.0);
+    let width = win
+        .inner_size()
+        .map(|size| size.width as f64 / scale)
+        .unwrap_or(POPUP_BASE_WIDTH);
+    let applied = height
+        .max(POPUP_MIN_HEIGHT)
+        .min(max_popup_height(&win, scale));
+    let _ = win.set_size(tauri::LogicalSize::new(width, applied));
+    keep_on_screen(&win);
+    applied
 }
 
 /// Zooms the popup's webview and scales its width with it, so the layout keeps
@@ -165,7 +220,9 @@ pub fn set_zoom(app: AppHandle, factor: f64) {
             .inner_size()
             .map(|size| size.height as f64 / scale)
             .unwrap_or(250.0);
+        let height = height.min(max_popup_height(&win, scale));
         let _ = win.set_size(tauri::LogicalSize::new(POPUP_BASE_WIDTH * factor, height));
+        keep_on_screen(&win);
     }
 }
 

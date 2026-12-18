@@ -4,7 +4,7 @@ import { guessSpokenLanguage, isSpeechAvailable, loadVoices, speak } from '../sh
 import { DEFAULT_APPEARANCE, applyAppearance } from '../shared/theme.js';
 import { dirBadge, el, out, outputCard, src, status, VIEWS } from './dom.js';
 import { DEFAULT_SETTINGS, LANGUAGE_NAMES, state } from './state.js';
-import { fail, fitWindow, showView } from './views.js';
+import { fail, fitWindow, growInput, showView } from './views.js';
 import { cycleDirection, translate, updateBadge } from './translate.js';
 import { loadHistory, renderHistory } from './history.js';
 import { loadSettings, refreshUsage, saveAll } from './settings.js';
@@ -37,6 +37,7 @@ src.addEventListener('keydown', (event) => {
 });
 
 src.addEventListener('input', () => {
+  growInput();
   if (state.lastResult && src.value.trim() !== state.lastResult.sourceText) {
     state.lastResult = null;
     updateBadge();
@@ -236,6 +237,7 @@ api.listen('popup-shown', (event) => {
   const clipboard = (event.payload && event.payload.clipboard) || '';
   if (clipboard.trim()) {
     src.value = clipboard;
+    growInput();
     state.lastResult = null;
     translate();
   }

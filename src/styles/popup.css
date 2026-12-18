@@ -17,9 +17,23 @@ body{
   border-radius: 12px;
   overflow: hidden;
   min-height: 100%;
+  /* Never taller than the window: once the content is longer than the screen
+     the view scrolls instead of being cut off. */
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
+#app > .titlebar,
+#app > .update-banner{ flex: 0 0 auto; }
 
-main, section{ padding: 12px 16px 16px; }
+main, section{
+  padding: 12px 16px 16px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
 
 .titlebar{
   display: flex;
@@ -96,6 +110,8 @@ textarea{
   min-height: 66px;
   padding: 12px 14px;
   resize: vertical;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   outline: none;
@@ -115,7 +131,13 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 .io-tools .btn--icon{ border-color: var(--border); color: var(--gray); }
 .io-tools .btn--icon:hover:not(:disabled){ background: var(--hover); color: var(--ink); }
 
+@keyframes card-in{
+  from{ opacity: 0; transform: translateY(6px); }
+  to{ opacity: 1; transform: none; }
+}
+
 .output-card{
+  animation: card-in .18s ease-out;
   margin-top: 14px;
   padding: 14px 16px;
   background: var(--surface);
@@ -237,6 +259,8 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
   gap: 6px;
   max-height: 300px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   margin: 0 -4px;
   padding: 0 4px;
 }
@@ -283,20 +307,9 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 
 /* Once the user drags the window to a height of their own, stop fitting it to
    the content: the view fills the window and scrolls, the input stretches. */
-#app.is-custom-height{
-  height: 100vh;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-#app.is-custom-height > .titlebar,
-#app.is-custom-height > .update-banner{ flex: 0 0 auto; }
+#app.is-custom-height{ height: 100vh; }
 #app.is-custom-height > main,
-#app.is-custom-height > section{
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-}
+#app.is-custom-height > section{ flex: 1 1 0; }
 #app.is-custom-height #mainView{ display: flex; flex-direction: column; }
 #app.is-custom-height #mainView > *{ flex: 0 0 auto; }
 #app.is-custom-height #mainView > #src{ flex: 1 1 66px; resize: none; }
