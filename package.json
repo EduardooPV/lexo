@@ -1,7 +1,7 @@
 {
   "name": "lexo",
-  "version": "2.0.3",
-  "description": "Global-hotkey PT ⇄ EN desktop translator (Tauri)",
+  "version": "3.0.0",
+  "description": "Global-hotkey desktop translator",
   "license": "MIT",
   "repository": {
     "type": "git",

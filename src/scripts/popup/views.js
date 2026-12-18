@@ -1,4 +1,5 @@
 import * as api from '../shared/api.js';
+import { setErrorStatus } from '../shared/status.js';
 import { applyAppearance } from '../shared/theme.js';
 import { el, src, VIEWS } from './dom.js';
 import { state } from './state.js';
@@ -6,54 +7,60 @@ import { loadHistory } from './history.js';
 import { refreshUsage } from './settings.js';
 import { appearanceToControls, syncThemeSelect } from './appearance.js';
 
-// Height the window was last given, in CSS pixels. A window height that differs
+const VIEW_BUTTONS = {
+  main: 'btnHome',
+  history: 'btnHistory',
+  appearance: 'btnAppearance',
+  shortcuts: 'btnShortcuts',
+  settings: 'btnSettings'
+};
+
+// Height the app last asked for, in CSS pixels. A window height that differs
 // from it was set by the user dragging the edge, not by us.
 let requestedHeight = 0;
+let requestedContentHeight = 0;
+let requestedZoom = 1;
 let customHeight = false;
 let currentView = '';
 let resizeTimer = 0;
-let lastFitAt = 0;
-
-// A resize event right after our own resize_window call is the echo of it.
-const ECHO_MS = 300;
+let pendingResize = Promise.resolve();
 
 function currentZoom() {
   return (state.settings.appearance && state.settings.appearance.zoom) || 1;
 }
 
-// The height the page needs, in CSS pixels. The app shell is capped to the
-// window and its view scrolls, so each child is measured by its full content
-// height, not by what is currently visible.
-export function naturalHeight() {
-  return [...el('app').children]
-    .filter((node) => !node.hidden)
-    .reduce((sum, node) => sum + Math.max(node.offsetHeight, node.scrollHeight), 0);
+export function fitWindow() {
+  requestAnimationFrame(() => {
+    if (customHeight) return;
+    const height = el('app').scrollHeight;
+    if (height === requestedContentHeight && currentZoom() === requestedZoom &&
+        Math.abs(window.innerHeight - requestedHeight) <= 4) return;
+    resizeToContentHeight(height);
+  });
 }
 
-export function fitWindow() {
-  requestAnimationFrame(async () => {
-    if (customHeight) return;
-    const wanted = Math.ceil(naturalHeight());
-    if (requestedHeight && wanted === requestedHeight) return;
-
-    const zoom = currentZoom();
-    lastFitAt = performance.now();
-    requestedHeight = wanted;
-    try {
-      const applied = await api.resizeWindow(Math.ceil(wanted * zoom));
-      // The screen may have capped it: remember what the window really got.
-      if (typeof applied === 'number') requestedHeight = Math.round(applied / zoom);
-    } catch (_) {
-      requestedHeight = 0;
+function resizeToContentHeight(height) {
+  const zoom = currentZoom();
+  requestedHeight = Math.ceil(height);
+  requestedContentHeight = height;
+  requestedZoom = zoom;
+  const request = api.resizeWindow(Math.ceil(requestedHeight * zoom)).then((appliedHeight) => {
+    if (request === pendingResize && Number.isFinite(appliedHeight)) {
+      requestedHeight = appliedHeight / zoom;
     }
-    lastFitAt = performance.now();
-  });
+  }).catch(() => {});
+  pendingResize = request;
+}
+
+function setCustomHeight(value) {
+  customHeight = value;
+  el('app').classList.toggle('is-custom-height', value);
 }
 
 const INPUT_MAX_HEIGHT = 220;
 
 // The input grows with what is typed or pasted, up to a limit, then scrolls.
-// In a user-sized window the input is stretched by the layout instead.
+// In a user-sized window the layout stretches it instead.
 export function growInput() {
   const input = el('src');
   input.style.height = '';
@@ -67,19 +74,11 @@ export function hasCustomHeight() {
   return customHeight;
 }
 
-function setCustomHeight(value) {
-  customHeight = value;
-  el('app').classList.toggle('is-custom-height', value);
-}
-
 // After a zoom change the window keeps its logical height, so a user-chosen
 // height is re-sent in the new scale; an auto-fitted one just refits.
 export function refitAfterZoom(cssHeight) {
-  requestedHeight = 0;
   if (customHeight) {
-    lastFitAt = performance.now();
-    requestedHeight = cssHeight;
-    api.resizeWindow(Math.ceil(cssHeight * currentZoom())).catch(() => {});
+    resizeToContentHeight(cssHeight);
   } else {
     fitWindow();
   }
@@ -87,16 +86,15 @@ export function refitAfterZoom(cssHeight) {
 
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    if (!requestedHeight || customHeight) return;
-    if (performance.now() - lastFitAt < ECHO_MS) return;
+  resizeTimer = setTimeout(async () => {
+    await pendingResize;
+    if (!requestedHeight) return;
     if (Math.abs(window.innerHeight - requestedHeight) > 4) {
       setCustomHeight(true);
-    } else {
-      // Only the width changed: the text reflowed, so the height may too.
+    } else if (!customHeight) {
       fitWindow();
     }
-  }, 150);
+  }, 120);
 });
 
 // An empty status takes no room at all, so writing one grows the window and
@@ -113,8 +111,8 @@ export function toast(node, text, ms = 2200) {
 }
 
 export function fail(node, text) {
-  node.classList.add('error');
-  node.textContent = text;
+  clearTimeout(node._timer);
+  setErrorStatus(node, text);
   fitWindow();
 }
 
@@ -124,6 +122,7 @@ export function needsWelcome() {
 
 export function showView(name) {
   const view = name === 'main' && needsWelcome() ? 'welcome' : name;
+  if (!Object.hasOwn(VIEWS, view)) return;
   // Each page gets its own height; a height the user dragged only holds while
   // they stay on the same page.
   if (view !== currentView) {
@@ -132,10 +131,21 @@ export function showView(name) {
   }
   currentView = view;
   Object.entries(VIEWS).forEach(([key, node]) => { node.hidden = key !== view; });
+  el('app').scrollTop = 0;
+  VIEWS[view].scrollTop = 0;
+  for (const [key, id] of Object.entries(VIEW_BUTTONS)) {
+    const button = el(id);
+    if (key === view) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
 
   if (view === 'main') {
-    src.focus();
+    src.focus({ preventScroll: true });
     src.select();
+  } else if (view === 'welcome') {
+    el('welcomeKey').focus();
+  } else {
+    VIEWS[view].querySelector('.panel-title').focus();
   }
   if (view === 'welcome') {
     el('welcomeStatus').classList.remove('error');
