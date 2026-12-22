@@ -4,6 +4,7 @@ import { baseOf, languageName } from '../shared/languages.js';
 import { dirBadge, dirLabel, el, out, outputCard, src, status } from './dom.js';
 import { state } from './state.js';
 import { fail, fitWindow } from './views.js';
+import { clearWriting, reviewWriting } from './writing.js';
 
 let pendingConfirmation = null;
 let latestRequest = 0;
@@ -60,6 +61,7 @@ export async function translate(allowConfirmation = false) {
     pendingConfirmation.target === target;
   const request = ++latestRequest;
   resetLongTextConfirmation();
+  clearWriting();
   clearTimeout(status._timer);
   status.classList.remove('error');
   status.textContent = 'Translating…';
@@ -76,6 +78,7 @@ export async function translate(allowConfirmation = false) {
     el('outDir').textContent = languageName(result.target);
     status.textContent = '';
     updateBadge();
+    reviewWriting(text, result.detectedSource);
   } catch (error) {
     if (request !== latestRequest || !isCurrent()) return;
     if (api.longTextLength(error) !== null) {

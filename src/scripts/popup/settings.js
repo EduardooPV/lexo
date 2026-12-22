@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, state } from './state.js';
 import { appearanceFromControls, appearanceToControls } from './appearance.js';
 import { setRecorder } from './recorder.js';
 import { updateBadge } from './translate.js';
+import { clearWriting } from './writing.js';
 import { fail, fitWindow, needsWelcome, showView, toast } from './views.js';
 
 function format(value) {
@@ -84,6 +85,7 @@ export async function loadSettings() {
   el('deeplKey').value = state.settings.deeplKey || '';
   el('autoTranslateClipboard').checked = state.settings.autoTranslateClipboard === true;
   el('keepHistory').checked = state.settings.keepHistory !== false;
+  el('checkWriting').checked = state.settings.checkWriting === true;
   applyLanguageSettings(state.settings);
   try { el('autostart').checked = await api.getAutostart(); } catch (_) {}
   try { el('appVersion').textContent = `Lexo ${await api.appVersion()}`; } catch (_) {}
@@ -123,6 +125,8 @@ export async function saveAll(statusNode) {
     ocrHotkey: el('ocrHotkey').dataset.value,
     autoTranslateClipboard: el('autoTranslateClipboard').checked,
     keepHistory: el('keepHistory').checked,
+    // Saving other settings is not an answer to the offer to turn this on.
+    checkWriting: el('checkWriting').checked || (state.settings.checkWriting === null ? null : false),
     deeplKey: el('deeplKey').value.trim(),
     primaryLang,
     secondaryLang,
@@ -139,6 +143,7 @@ export async function saveAll(statusNode) {
     if (keyChanged) renderUsageHint(null);
     applyAppearance(state.settings.appearance);
     updateBadge();
+    clearWriting();
 
     try {
       await api.updateShortcuts();

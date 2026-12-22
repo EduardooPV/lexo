@@ -157,6 +157,22 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 .output-actions{ display: flex; gap: 2px; }
 .translation{ font-size: 19px; line-height: 1.4; word-break: break-word; }
 
+.writing-card{
+  margin-top: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.writing-head{ display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.writing-title{ font-size: 12.5px; font-weight: 600; }
+.writing-corrected{ margin-top: 4px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.writing-corrected mark{ background: none; color: var(--gold); font-weight: 700; }
+.writing-issues{ margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.5; color: var(--gray); }
+.writing-issues del{ color: var(--red); }
+.writing-issues ins{ color: var(--ink); font-weight: 600; text-decoration: none; }
+.writing-card .field-hint{ margin-bottom: 0; }
+.writing-offer-actions{ display: flex; gap: 8px; margin-top: 10px; }
+
 .panel-title{ margin: 0 0 14px; font-size: 18px; font-weight: 600; }
 .panel-lead{ margin: -6px 0 16px; font-size: 12px; line-height: 1.45; color: var(--gray); }
 
@@ -216,7 +232,7 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 }
 .usage-hint.is-high{ color: var(--red); }
 .settings-heading{ margin: 0 0 10px; font-size: 14px; }
-#formalityHint{ margin: -8px 0 14px; }
+#formalityHint, #checkWritingHint{ margin: -8px 0 14px; }
 #historyView .panel-actions{ flex-wrap: wrap; }
 .usage-bar{ height: 6px; border-radius: 999px; background: var(--surface-strong); overflow: hidden; }
 .usage-fill{ height: 100%; width: 0; background: var(--gold); transition: width .3s; }

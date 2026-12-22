@@ -64,6 +64,28 @@
       </div>
       <div class="translation" id="out" aria-live="polite"></div>
     </div>
+
+    <div class="writing" id="writingLive" aria-live="polite">
+      <div class="writing-card" id="writingCard" hidden>
+        <div class="writing-head">
+          <span class="writing-title">Did you mean</span>
+          <button class="btn btn--subtle btn--sm" id="btnUseCorrection">Use correction</button>
+        </div>
+        <div class="writing-corrected" id="writingCorrected"></div>
+        <ul class="writing-issues" id="writingIssues"></ul>
+        <p class="field-hint">Checked by LanguageTool (languagetool.org)</p>
+      </div>
+      <p class="field-hint" id="writingError" hidden>Could not check your writing right now.</p>
+    </div>
+
+    <div class="writing-card" id="writingOffer" role="group" aria-labelledby="writingOfferTitle" hidden>
+      <div class="writing-title" id="writingOfferTitle">Point out mistakes in what you write?</div>
+      <p class="field-hint">Text you translate in this window would also be sent to LanguageTool, a free grammar checker. You can change this in Settings.</p>
+      <div class="writing-offer-actions">
+        <button class="btn btn--primary btn--sm" id="btnEnableWriting">Turn on</button>
+        <button class="btn btn--ghost btn--sm" id="btnDeclineWriting">No thanks</button>
+      </div>
+    </div>
   </main>
 
   <section id="welcomeView" hidden>
@@ -71,7 +93,8 @@
 
     <p class="welcome-lead">
       Lexo translates through your own DeepL account, so nothing you type passes
-      through anyone else. The free plan covers 500,000 characters a month.
+      through anyone else unless you turn on writing suggestions. The free plan
+      covers 500,000 characters a month.
     </p>
 
     <button class="btn btn--primary btn--block" id="btnDeeplAccount">
@@ -177,6 +200,12 @@
       <input type="checkbox" id="keepHistory" checked>
       <span class="field-label">Save translation history</span>
     </label>
+
+    <label class="field field-inline">
+      <input type="checkbox" id="checkWriting" aria-describedby="checkWritingHint">
+      <span class="field-label">Point out mistakes in what I write</span>
+    </label>
+    <p class="field-hint" id="checkWritingHint">Also sends text you translate in this window to LanguageTool (languagetool.org).</p>
 
     <button class="btn btn--danger btn--block" id="btnResetAll" type="button" title="Your DeepL key is kept">
       <span data-icon="reset"></span>Reset to defaults

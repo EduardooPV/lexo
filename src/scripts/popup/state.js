@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   ocrHotkey: 'Alt+S',
   autoTranslateClipboard: false,
   keepHistory: true,
+  checkWriting: null,
   deeplKey: '',
   primaryLang: 'PT-BR',
   secondaryLang: 'EN-US',
