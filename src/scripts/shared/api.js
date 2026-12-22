@@ -8,6 +8,8 @@ export const updateShortcuts = () => invoke('update_shortcuts');
 
 export const translate = (text, target = null, confirmed = false) =>
   invoke('translate', { text, target, confirmed });
+export const checkWriting = (text, source) => invoke('check_writing', { text, source });
+export const setCheckWriting = (enabled) => invoke('set_check_writing', { enabled });
 export const getUsage = () => invoke('get_usage');
 export const verifyDeeplKey = (key) => invoke('verify_deepl_key', { key });
 export const openDeeplSignup = () => invoke('open_deepl_signup');

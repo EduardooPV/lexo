@@ -68,6 +68,7 @@ https://github.com/user-attachments/assets/c490ebe1-7e29-4074-b444-5d663b5d007e
 - **Screen-region OCR** *(Windows)*: drag a box over a screenshot, video, or scanned PDF. Fully native — no external service, no bundled model
 - **Automatic source detection** and over 100 DeepL target languages. The default pair is Brazilian Portuguese and American English. Select a different pair in Settings or choose a target for a single translation.
 - **Formality** preferences for languages that support them
+- **Writing suggestions** (opt-in): points out spelling and grammar mistakes in what you typed, with the corrected sentence. When on, text translated in the main window is also sent to [LanguageTool](https://languagetool.org)
 - **Optional translation history** with search, favorites, copy, and JSON or CSV export. Local caching reuses matching translations.
 - **Monthly quota** in the popup and Settings, with a system notification at 80% and confirmation before translating more than 5,000 characters
 - **Pause shortcuts** from the tray, to avoid conflicts with games and other apps

@@ -19,6 +19,7 @@ mod state;
 mod tray;
 mod updater;
 mod windows;
+mod writing;
 
 use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -110,6 +111,8 @@ fn run_app() -> tauri::Result<()> {
             deepl::get_usage,
             deepl::verify_deepl_key,
             deepl::open_deepl_signup,
+            writing::check_writing,
+            writing::set_check_writing,
             history::get_history,
             history::export_history,
             history::clear_history,

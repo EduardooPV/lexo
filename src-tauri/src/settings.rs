@@ -79,6 +79,9 @@ pub(crate) struct Settings {
     pub(crate) quota_warned: bool,
     #[serde(default = "default_true")]
     pub(crate) keep_history: bool,
+    /// `None` until the user answers the offer to turn it on.
+    #[serde(default)]
+    pub(crate) check_writing: Option<bool>,
     #[serde(default = "default_primary_lang")]
     pub(crate) primary_lang: String,
     #[serde(default = "default_secondary_lang")]
@@ -111,6 +114,7 @@ impl Default for Settings {
             key_storage: default_key_storage(),
             quota_warned: false,
             keep_history: true,
+            check_writing: None,
             primary_lang: default_primary_lang(),
             secondary_lang: default_secondary_lang(),
             formality: default_formality(),

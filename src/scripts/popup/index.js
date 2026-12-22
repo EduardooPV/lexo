@@ -23,6 +23,7 @@ import {
   syncUpdateBanner
 } from './updater.js';
 import { wireVoiceInput } from './voice.js';
+import { answerWritingOffer, clearWriting, correctedText } from './writing.js';
 import { setZoom, zoomFromKey } from './zoom.js';
 
 hydrate();
@@ -41,6 +42,7 @@ src.addEventListener('keydown', (event) => {
 
 src.addEventListener('input', () => {
   resetLongTextConfirmation();
+  clearWriting();
   growInput();
   if (state.lastResult && src.value.trim() !== state.lastResult.sourceText) {
     state.lastResult = null;
@@ -63,6 +65,15 @@ el('btnCopy').addEventListener('click', async (event) => {
     setIcon(button, 'copy');
   }, 900);
 });
+
+el('btnUseCorrection').addEventListener('click', () => {
+  src.value = correctedText();
+  growInput();
+  src.focus({ preventScroll: true });
+  translate();
+});
+el('btnEnableWriting').addEventListener('click', () => answerWritingOffer(true));
+el('btnDeclineWriting').addEventListener('click', () => answerWritingOffer(false));
 
 el('btnOcr').addEventListener('click', async () => {
   await api.hidePopup().catch(() => {});
@@ -118,6 +129,7 @@ el('historyList').addEventListener('click', async (event) => {
 
   src.value = entry.source;
   resetLongTextConfirmation();
+  clearWriting();
   out.textContent = entry.translated;
   state.lastResult = {
     text: entry.translated,
@@ -170,6 +182,7 @@ el('btnResetAll').addEventListener('click', async () => {
   setRecorder('ocrHotkey', DEFAULT_SETTINGS.ocrHotkey);
   el('autoTranslateClipboard').checked = false;
   el('keepHistory').checked = DEFAULT_SETTINGS.keepHistory;
+  el('checkWriting').checked = false;
   el('autostart').checked = true;
   applyLanguageSettings(DEFAULT_SETTINGS);
   appearanceToControls(DEFAULT_APPEARANCE);
