@@ -26,15 +26,15 @@ pub(crate) fn read_json<T: serde::de::DeserializeOwned + Default>(path: &Path) -
         .unwrap_or_default()
 }
 
-fn create_temp(path: &Path) -> io::Result<File> {
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
+pub(crate) fn remove_if_present(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        result => result,
     }
-    options.open(path)
+}
+
+fn create_temp(path: &Path) -> io::Result<File> {
+    OpenOptions::new().write(true).create_new(true).open(path)
 }
 
 fn open_temp(path: &Path) -> io::Result<(PathBuf, File)> {
@@ -99,11 +99,6 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"old");
         atomic_write(&path, b"replacement").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"replacement");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o077, 0);
-        }
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
 
         let stale = dir.join("settings.json.tmp");

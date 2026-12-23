@@ -6,11 +6,6 @@ use crate::selection::cursor_position;
 use crate::windows::{show_mini, MiniPayload};
 
 #[tauri::command]
-pub fn ocr_available() -> bool {
-    crate::ocr::available()
-}
-
-#[tauri::command]
 pub fn cancel_region_capture(app: AppHandle) {
     if let Some(win) = app.get_webview_window("overlay") {
         let _ = win.hide();
@@ -19,9 +14,6 @@ pub fn cancel_region_capture(app: AppHandle) {
 
 #[tauri::command]
 pub fn start_region_capture(app: AppHandle) {
-    if !crate::ocr::available() {
-        return;
-    }
     let Some(win) = app.get_webview_window("overlay") else {
         return;
     };

@@ -36,7 +36,7 @@ export function renderHistory() {
   updateExportButtons();
 
   if (!matches.length) {
-    const empty = document.createElement('div');
+    const empty = document.createElement('li');
     empty.className = 'empty-state';
     empty.textContent = state.historyEntries.length
       ? 'Nothing matches that search.'
@@ -47,22 +47,23 @@ export function renderHistory() {
   }
 
   for (const entry of matches) {
-    const item = document.createElement('div');
+    const item = document.createElement('li');
     item.className = 'history-item';
     item.dataset.id = entry.id;
 
-    const body = document.createElement('div');
+    const body = document.createElement('button');
+    body.type = 'button';
     body.className = 'history-body';
 
-    const pair = document.createElement('div');
+    const pair = document.createElement('span');
     pair.className = 'history-pair';
     pair.textContent = `${entry.from} → ${entry.to}`;
 
-    const translated = document.createElement('div');
+    const translated = document.createElement('span');
     translated.className = 'history-translated';
     translated.textContent = entry.translated;
 
-    const source = document.createElement('div');
+    const source = document.createElement('span');
     source.className = 'history-source';
     source.textContent = entry.source;
 
@@ -82,6 +83,13 @@ export function renderHistory() {
 
   hydrate(list);
   fitWindow();
+}
+
+// Rendering replaces the row the keyboard was on. Put the focus back there, or
+// in the search field once that row is gone.
+export function focusHistoryAction(id, action) {
+  const row = [...el('historyList').children].find((item) => id && item.dataset.id === id);
+  (row?.querySelector(`[data-action="${action}"]`) || el('historySearch')).focus();
 }
 
 export async function loadHistory() {

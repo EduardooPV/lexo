@@ -22,7 +22,7 @@ it('cycles between the saved languages and synchronizes the explicit target sele
   el('dirBadge').click();
   expect(el('targetSelect').value).toBe('DE');
   expect(el('dirLabel').textContent).toBe('ES → DE');
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE', altKey: true }));
+  el('dirBadge').click();
   expect(el('targetSelect').value).toBe('ES');
   expect(el('dirLabel').textContent).toBe('DE → ES');
 
@@ -94,7 +94,7 @@ it('retries long popup input only on confirmation and resets when the source is 
   expect(el('out').textContent).toBe('Translated');
 });
 
-it('confirms a long mini selection but leaves a rejected replace unconfirmed', async () => {
+it('translates a long mini selection only after confirmation', async () => {
   const mock = await mountMini({ translate: longTextHandler });
   await mock.emit('mini-translate', { text: LONG_TEXT });
   await flush();
@@ -108,41 +108,16 @@ it('confirms a long mini selection but leaves a rejected replace unconfirmed', a
   expect(el('outText').textContent).toBe('Translated');
   expect(el('miniConfirm').hidden).toBe(true);
 
-  await mock.emit('mini-translate', {
-    error: 'replace_too_long: Selection too long to replace automatically. Use the translate shortcut instead.'
-  });
-  await flush();
-  expect(el('miniConfirm').hidden).toBe(true);
-  expect(el('miniStatus').textContent).toContain('Use the translate shortcut instead.');
   expect(mock.callsFor('translate')).toHaveLength(2);
 });
 
-it('shows quota from either refresh or the event and warns at 80 percent', async () => {
-  const mock = await mountPopup({
-    get_usage: () => ({ characterCount: 62, characterLimit: 100 })
-  });
-  const hint = el('usageHint');
-  expect(hint.hidden).toBe(true);
+it('keeps the quota in Settings, off the translator, and warns there at 80 percent', async () => {
+  await mountPopup({ get_usage: () => ({ characterCount: 80, characterLimit: 100 }) });
+  expect(el('mainView').textContent).not.toContain('quota');
   el('btnSettings').click();
   await flush();
-  expect(hint.hidden).toBe(false);
-  expect(hint.textContent).toBe('62% of your monthly quota used');
-  expect(hint.classList.contains('is-high')).toBe(false);
-  expect(hint.hasAttribute('aria-live')).toBe(false);
-
-  await mock.emit('usage-updated', { characterCount: 80, characterLimit: 100 });
-  expect(hint.textContent).toBe('80% of your monthly quota used');
-  expect(hint.classList.contains('is-high')).toBe(true);
-  await mock.emit('usage-updated', { characterCount: 0, characterLimit: 0 });
-  expect(hint.hidden).toBe(true);
-  await flush();
-});
-
-it('hides the quota hint when no API key is saved', async () => {
-  const mock = await mountPopup({ get_settings: () => ({ ...DEFAULT_SETTINGS, deeplKey: '' }) });
-  await mock.emit('usage-updated', { characterCount: 80, characterLimit: 100 });
-  expect(el('usageHint').hidden).toBe(true);
-  await flush();
+  expect(el('usageText').textContent).toBe('80 / 100 characters this month');
+  expect(el('usageFill').classList.contains('is-high')).toBe(true);
 });
 
 it('enables exports only when history exists and handles dialog cancellation', async () => {
@@ -176,8 +151,8 @@ it('enables exports only when history exists and handles dialog cancellation', a
   ]);
 });
 
-it('still auto-fits a shorter view after the native window height is capped', async () => {
-  const mock = await mountPopup({ resize_window: ({ height }) => Math.min(height, 480) });
+it('caps a long panel, and still auto-fits a shorter view afterwards', async () => {
+  const mock = await mountPopup({ resize_window: ({ height }) => Math.min(height, 400) });
   Object.defineProperty(el('app'), 'scrollHeight', {
     get: () => el('settingsView').hidden ? 280 : 720
   });
@@ -185,8 +160,8 @@ it('still auto-fits a shorter view after the native window height is capped', as
   try {
     el('btnSettings').click();
     await flush();
-    expect(mock.callsFor('resize_window').at(-1).args.height).toBe(720);
-    window.innerHeight = 480;
+    expect(mock.callsFor('resize_window').at(-1).args.height).toBe(480);
+    window.innerHeight = 400;
     window.dispatchEvent(new Event('resize'));
     await new Promise((resolve) => setTimeout(resolve, 160));
     el('btnBackSettings').click();

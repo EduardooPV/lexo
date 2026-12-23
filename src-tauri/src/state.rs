@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 use crate::cache::{Cache, CacheEntry};
 use crate::history::HistoryEntry;
 use crate::language_migration::migrate_history_and_cache;
-use crate::paths::{config_dir, read_json};
+use crate::paths::{config_dir, read_json, remove_if_present};
 use crate::persist::Writer;
 use crate::secrets::KeyringStore;
 use crate::settings::{
@@ -19,6 +19,8 @@ pub(crate) struct AppState {
     pub(crate) history: Mutex<Vec<HistoryEntry>>,
     pub(crate) cache: Mutex<Cache>,
     pub(crate) pending_update: Mutex<Option<tauri_plugin_updater::Update>>,
+    /// Why a global shortcut is not working, when one is not.
+    pub(crate) shortcut_problem: Mutex<Option<String>>,
     pub(crate) settings: RwLock<Settings>,
     pub(crate) settings_io: Mutex<()>,
     pub(crate) http: reqwest::Client,
@@ -40,12 +42,19 @@ pub(crate) fn load_state(app: &AppHandle) {
             let _ = migrate_language_preferences(&settings_file, &mut settings);
         }
     }
+    let cache_file = dir.join("cache.json");
+    let cache = if settings.keep_history {
+        Cache::from(read_json::<Vec<CacheEntry>>(&cache_file))
+    } else {
+        // Earlier versions kept writing it with the history turned off.
+        let _ = remove_if_present(&cache_file);
+        Cache::default()
+    };
     let state = AppState {
         history: Mutex::new(read_json(&dir.join("history.json"))),
-        cache: Mutex::new(Cache::from(read_json::<Vec<CacheEntry>>(
-            &dir.join("cache.json"),
-        ))),
+        cache: Mutex::new(cache),
         pending_update: Mutex::default(),
+        shortcut_problem: Mutex::default(),
         settings: RwLock::new(settings),
         settings_io: Mutex::default(),
         http: reqwest::Client::builder()

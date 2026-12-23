@@ -10,9 +10,7 @@ use crate::state::AppState;
 
 const DEFAULT_HOTKEY: &str = "Alt+R";
 const DEFAULT_SELECTION_HOTKEY: &str = "Alt+T";
-const DEFAULT_REPLACE_HOTKEY: &str = "Alt+Shift+T";
 const DEFAULT_OCR_HOTKEY: &str = "Alt+S";
-const DEFAULT_SWAP_HOTKEY: &str = "Alt+E";
 
 const SETTINGS_VERSION: u32 = 3;
 const KEY_STORAGE_VERSION: u32 = 2;
@@ -59,12 +57,8 @@ impl Default for Appearance {
 pub(crate) struct Settings {
     #[serde(default = "default_hotkey")]
     pub(crate) hotkey: String,
-    #[serde(default = "default_swap_hotkey")]
-    pub(crate) swap_hotkey: String,
     #[serde(default = "default_selection_hotkey")]
     pub(crate) selection_hotkey: String,
-    #[serde(default = "default_replace_hotkey")]
-    pub(crate) replace_hotkey: String,
     #[serde(default = "default_ocr_hotkey")]
     pub(crate) ocr_hotkey: String,
     #[serde(default)]
@@ -104,9 +98,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             hotkey: default_hotkey(),
-            swap_hotkey: default_swap_hotkey(),
             selection_hotkey: default_selection_hotkey(),
-            replace_hotkey: default_replace_hotkey(),
             ocr_hotkey: default_ocr_hotkey(),
             auto_translate_clipboard: false,
             shortcuts_paused: false,
@@ -146,14 +138,8 @@ fn is_false(value: &bool) -> bool {
 fn default_hotkey() -> String {
     DEFAULT_HOTKEY.to_string()
 }
-fn default_swap_hotkey() -> String {
-    DEFAULT_SWAP_HOTKEY.to_string()
-}
 fn default_selection_hotkey() -> String {
     DEFAULT_SELECTION_HOTKEY.to_string()
-}
-fn default_replace_hotkey() -> String {
-    DEFAULT_REPLACE_HOTKEY.to_string()
 }
 fn default_ocr_hotkey() -> String {
     DEFAULT_OCR_HOTKEY.to_string()
@@ -344,6 +330,8 @@ pub fn get_settings(app: AppHandle) -> Settings {
 pub fn save_settings(app: AppHandle, settings: Settings) -> Result<Option<String>, String> {
     let result = save(&app, settings)?;
     crate::tray::refresh_tray_tooltip(&app);
+    // Turning the history off also takes the cache off the disk.
+    persist::schedule(&app, Kind::Cache);
     Ok(result)
 }
 
@@ -414,9 +402,7 @@ mod tests {
             let settings = Settings::default();
             assert_eq!(settings.hotkey, "Alt+R");
             assert_eq!(settings.selection_hotkey, "Alt+T");
-            assert_eq!(settings.replace_hotkey, "Alt+Shift+T");
             assert_eq!(settings.ocr_hotkey, "Alt+S");
-            assert_eq!(settings.swap_hotkey, "Alt+E");
         }
 
         #[test]
@@ -457,8 +443,8 @@ mod tests {
         }
 
         #[test]
-        fn unknown_fields_from_a_newer_version_do_not_break_loading() {
-            let stored = r#"{"hotkey":"Alt+K","somethingFromTheFuture":42}"#;
+        fn removed_and_unknown_fields_do_not_break_loading() {
+            let stored = r#"{"hotkey":"Alt+K","replaceHotkey":"Alt+Shift+T","fromTheFuture":42}"#;
             let settings: Settings = serde_json::from_str(stored).unwrap();
             assert_eq!(settings.hotkey, "Alt+K");
         }

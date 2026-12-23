@@ -21,16 +21,6 @@ function usagePercent(usage) {
   return usage.characterLimit > 0 ? (usage.characterCount / usage.characterLimit) * 100 : 0;
 }
 
-export function renderUsageHint(usage) {
-  const hint = el('usageHint');
-  const visible = Boolean(state.settings.deeplKey?.trim() && usage?.characterLimit > 0);
-  const percent = visible ? usagePercent(usage) : 0;
-  hint.hidden = !visible;
-  hint.textContent = visible ? `${Math.floor(percent)}% of your monthly quota used` : '';
-  hint.classList.toggle('is-high', visible && percent >= QUOTA_WARNING_PERCENT);
-  fitWindow();
-}
-
 export function buildLanguageSelects() {
   const languages = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name, 'en'));
   for (const id of ['primaryLang', 'secondaryLang', 'targetSelect']) {
@@ -49,7 +39,6 @@ export async function refreshUsage() {
   const box = el('usage');
   if (!el('deeplKey').value.trim()) {
     box.hidden = true;
-    renderUsageHint(null);
     return;
   }
   try {
@@ -65,7 +54,6 @@ export async function refreshUsage() {
     el('usageText').textContent =
       `${format(usage.characterCount)} / ${format(usage.characterLimit)} characters this month`;
     box.hidden = false;
-    renderUsageHint(usage);
   } catch (_) {
     box.hidden = true;
   }
@@ -77,9 +65,7 @@ export async function loadSettings() {
   if (!state.settings.appearance) state.settings.appearance = { ...DEFAULT_APPEARANCE };
 
   setRecorder('hotkey', state.settings.hotkey);
-  setRecorder('swapHotkey', state.settings.swapHotkey);
   setRecorder('selectionHotkey', state.settings.selectionHotkey);
-  setRecorder('replaceHotkey', state.settings.replaceHotkey);
   setRecorder('ocrHotkey', state.settings.ocrHotkey);
 
   el('deeplKey').value = state.settings.deeplKey || '';
@@ -87,7 +73,11 @@ export async function loadSettings() {
   el('keepHistory').checked = state.settings.keepHistory !== false;
   el('checkWriting').checked = state.settings.checkWriting === true;
   applyLanguageSettings(state.settings);
-  try { el('autostart').checked = await api.getAutostart(); } catch (_) {}
+  try {
+    const autostart = await api.getAutostart();
+    el('autostart').checked = autostart;
+    el('welcomeAutostart').checked = autostart;
+  } catch (_) {}
   try { el('appVersion').textContent = `Lexo ${await api.appVersion()}`; } catch (_) {}
 
   appearanceToControls(state.settings.appearance);
@@ -96,16 +86,14 @@ export async function loadSettings() {
     api.setZoom(state.settings.appearance.zoom).catch(() => {});
   }
 
-  try {
-    if (!(await api.ocrAvailable())) {
-      el('btnOcr').hidden = true;
-      el('ocrHotkeyField').hidden = true;
-    }
-  } catch (_) {}
-
   updateBadge();
   if (needsWelcome()) showView('welcome');
   fitWindow();
+
+  try {
+    const problem = await api.shortcutProblem();
+    if (problem) fail(status, `Some shortcuts are not working. ${problem} Change them in Shortcuts.`);
+  } catch (_) {}
 }
 
 export async function saveAll(statusNode) {
@@ -119,9 +107,7 @@ export async function saveAll(statusNode) {
   }
   const updated = {
     hotkey: el('hotkey').dataset.value,
-    swapHotkey: el('swapHotkey').dataset.value,
     selectionHotkey: el('selectionHotkey').dataset.value,
-    replaceHotkey: el('replaceHotkey').dataset.value,
     ocrHotkey: el('ocrHotkey').dataset.value,
     autoTranslateClipboard: el('autoTranslateClipboard').checked,
     keepHistory: el('keepHistory').checked,
@@ -138,9 +124,7 @@ export async function saveAll(statusNode) {
     const warning = await api.saveSettings(updated);
     try { await api.setAutostart(el('autostart').checked); } catch (_) {}
 
-    const keyChanged = updated.deeplKey !== state.settings.deeplKey;
     state.settings = { ...state.settings, ...updated };
-    if (keyChanged) renderUsageHint(null);
     applyAppearance(state.settings.appearance);
     updateBadge();
     clearWriting();

@@ -1,5 +1,6 @@
 import * as api from './shared/api.js';
-import { hydrate, setIcon } from './shared/icons.js';
+import { copyWithFeedback } from './shared/copy.js';
+import { hydrate } from './shared/icons.js';
 import { languageName } from './shared/languages.js';
 import { setErrorStatus } from './shared/status.js';
 import { applyAppearance } from './shared/theme.js';
@@ -74,24 +75,8 @@ el('speakOut').addEventListener('click', () => {
   speak(el('outText').textContent, lastResult?.target || settings?.secondaryLang);
 });
 
-el('copyOut').addEventListener('click', async (event) => {
-  const button = event.currentTarget;
-  const text = el('outText').textContent;
-  if (!text) return;
-
-  try {
-    await api.setClipboard(text);
-  } catch (_) {
-    try { await navigator.clipboard.writeText(text); } catch (_) {}
-  }
-
-  button.classList.add('is-success');
-  setIcon(button, 'check');
-  clearTimeout(button._timer);
-  button._timer = setTimeout(() => {
-    button.classList.remove('is-success');
-    setIcon(button, 'copy');
-  }, 900);
+el('copyOut').addEventListener('click', (event) => {
+  copyWithFeedback(event.currentTarget, el('outText').textContent);
 });
 
 el('close').addEventListener('click', () => api.hideMini());

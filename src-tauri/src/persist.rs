@@ -5,7 +5,11 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
-use crate::{paths::write_json, settings::write_settings_snapshot, state::AppState};
+use crate::{
+    paths::{remove_if_present, write_json},
+    settings::{load_settings, write_settings_snapshot},
+    state::AppState,
+};
 
 const DELAY: Duration = Duration::from_millis(400);
 
@@ -98,6 +102,11 @@ fn write_snapshot(app: &AppHandle, kind: Kind) -> bool {
                 .unwrap_or_else(|e| e.into_inner())
                 .clone();
             write_json(&state.dir.join("history.json"), &snapshot).is_ok()
+        }
+        // The cache holds the text of every translation, so it only reaches the
+        // disk while the user lets Lexo keep a history.
+        Kind::Cache if !load_settings(app).keep_history => {
+            remove_if_present(&state.dir.join("cache.json")).is_ok()
         }
         Kind::Cache => {
             let snapshot = state

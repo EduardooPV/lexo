@@ -2,9 +2,7 @@ import { DEFAULT_APPEARANCE } from '../shared/theme.js';
 
 export const DEFAULT_SETTINGS = {
   hotkey: 'Alt+R',
-  swapHotkey: 'Alt+E',
   selectionHotkey: 'Alt+T',
-  replaceHotkey: 'Alt+Shift+T',
   ocrHotkey: 'Alt+S',
   autoTranslateClipboard: false,
   keepHistory: true,

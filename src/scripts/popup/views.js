@@ -32,7 +32,8 @@ function currentZoom() {
 export function fitWindow() {
   requestAnimationFrame(() => {
     if (customHeight) return;
-    const height = el('app').scrollHeight;
+    const content = el('app').scrollHeight;
+    const height = currentView === 'main' ? content : Math.min(content, PANEL_MAX_HEIGHT);
     if (height === requestedContentHeight && currentZoom() === requestedZoom &&
         Math.abs(window.innerHeight - requestedHeight) <= 4) return;
     resizeToContentHeight(height);
@@ -57,6 +58,8 @@ function setCustomHeight(value) {
   el('app').classList.toggle('is-custom-height', value);
 }
 
+// Panels longer than this scroll, with their buttons always in view.
+const PANEL_MAX_HEIGHT = 480;
 const INPUT_MAX_HEIGHT = 220;
 
 // The input grows with what is typed or pasted, up to a limit, then scrolls.
@@ -68,10 +71,6 @@ export function growInput() {
     input.style.height = `${Math.min(input.scrollHeight + 2, INPUT_MAX_HEIGHT)}px`;
   }
   fitWindow();
-}
-
-export function hasCustomHeight() {
-  return customHeight;
 }
 
 // After a zoom change the window keeps its logical height, so a user-chosen
@@ -145,7 +144,7 @@ export function showView(name) {
   } else if (view === 'welcome') {
     el('welcomeKey').focus();
   } else {
-    VIEWS[view].querySelector('.panel-title').focus();
+    VIEWS[view].querySelector('.panel-title').focus({ preventScroll: true });
   }
   if (view === 'welcome') {
     el('welcomeStatus').classList.remove('error');

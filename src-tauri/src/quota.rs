@@ -1,5 +1,5 @@
 use std::time::Instant;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::{
@@ -46,7 +46,6 @@ pub(crate) fn handle_usage(app: &AppHandle, key: &str, usage: &Usage, started: I
     }
 
     *last = Some(started);
-    let _ = app.emit_to("popup", "usage-updated", usage);
     if usage.character_limit == 0
         || decide(percent(usage), current.quota_warned) == Decision::Nothing
     {

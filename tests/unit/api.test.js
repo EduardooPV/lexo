@@ -45,9 +45,6 @@ describe('describeError', () => {
     expect(describeError('ocr_error: recognize (something)')).toBe(
       'Could not read the text in that region.'
     );
-    expect(describeError('ocr_unsupported: only on Windows.')).toBe(
-      'Screen OCR is only available on Windows.'
-    );
   });
 
   it('prefers api_error over the bare word "empty" that its message contains', async () => {
