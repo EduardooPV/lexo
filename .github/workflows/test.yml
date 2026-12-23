@@ -5,26 +5,15 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Rust
-    runs-on: ubuntu-22.04
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libdbus-1-dev \
-            pkg-config \
-            libwebkit2gtk-4.1-dev \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libglib2.0-dev \
-            libgtk-3-dev
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -52,6 +41,10 @@ jobs:
         working-directory: src-tauri
         run: cargo llvm-cov --summary-only
 
+      - name: Test the clipboard
+        working-directory: src-tauri
+        run: cargo test clipboard -- --ignored
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
@@ -61,7 +54,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies

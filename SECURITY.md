@@ -2,9 +2,8 @@
 
 ## Supported Versions
 
-Only the latest release is supported. Since the app auto-updates its version on every
-release, there is no older version receiving fixes — please update before reporting an
-issue.
+Only the latest release is supported. Older versions do not receive fixes, so please update
+before reporting an issue.
 
 ## Reporting a Vulnerability
 
@@ -23,10 +22,9 @@ Include:
 ## Scope
 
 Lexo sends the API key you provide in Settings only to the DeepL API. It stores
-the key in Windows Credential Manager, macOS Keychain, or a Linux Secret Service
-credential store. When the credential store is unavailable, Lexo can use
+the key in Windows Credential Manager. When it is unavailable, Lexo can use
 `settings.json` in your app-config directory and shows a warning when saving the
 key there.
 
 Issues with API key handling, the app's Content Security Policy, or the
-selection and OCR flows that simulate keyboard input are in scope.
+selection flow, which simulates keyboard input and touches the clipboard, are in scope.

@@ -20,7 +20,11 @@ formatting check, lint, and tests from `src-tauri/` before opening a pull reques
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+cargo test clipboard -- --ignored   # Optional: replaces and restores your clipboard
 ```
+
+Pull requests that change the app are released to users as soon as they are merged into
+`main`, so test the change in the running app, not only with the automated tests.
 
 ## Style
 
@@ -49,7 +53,7 @@ Name branches `<type>/<short-description>`, using the same types as
 ## Reporting bugs
 
 Open an issue with steps to reproduce, what you expected, and what happened instead.
-Include your OS and, if relevant, whether you're on the Free or Pro DeepL API tier.
+Include your Windows version and, if relevant, whether you're on the Free or Pro DeepL API tier.
 
 ## Security issues
 
