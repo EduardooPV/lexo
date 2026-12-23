@@ -37,13 +37,11 @@ jobs:
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
 
+      # The clipboard test is ignored by default because it takes over the
+      # clipboard. The LanguageTool one stays out: it depends on their server.
       - name: Test with coverage
         working-directory: src-tauri
-        run: cargo llvm-cov --summary-only
-
-      - name: Test the clipboard
-        working-directory: src-tauri
-        run: cargo test clipboard -- --ignored
+        run: cargo llvm-cov --summary-only -- --include-ignored --skip languagetool
 
   frontend:
     name: Frontend
