@@ -1,7 +1,7 @@
 {
   "name": "lexo",
   "version": "3.1.0",
-  "description": "Global-hotkey desktop translator",
+  "description": "Global-hotkey translator for Windows",
   "license": "MIT",
   "repository": {
     "type": "git",

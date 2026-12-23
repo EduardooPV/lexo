@@ -58,16 +58,27 @@ export function contrast(hexA, hexB) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+function mix(from, to, percent) {
+  const target = channels(to);
+  return '#' + channels(from).map((channel, i) =>
+    Math.round(channel + (target[i] - channel) * percent / 100).toString(16).padStart(2, '0')
+  ).join('');
+}
+
+// Must match --surface in base.css: cards and fields, where secondary text has
+// less contrast than on the plain background.
+const SURFACE_PERCENT = 7;
+
+export function surfaceOn(bg, ink) {
+  return mix(bg, ink, SURFACE_PERCENT);
+}
+
 export function secondaryOn(bg, ink) {
-  const background = channels(bg);
-  const foreground = channels(ink);
-  if (!background.length || !foreground.length) return ink;
+  if (!channels(bg).length || !channels(ink).length) return ink;
+  const surface = surfaceOn(bg, ink);
   for (let percent = 50; percent <= 100; percent += 5) {
-    const mixed = background.map((channel, i) =>
-      Math.round(channel + (foreground[i] - channel) * percent / 100).toString(16).padStart(2, '0')
-    );
-    const color = '#' + mixed.join('');
-    if (contrast(bg, color) >= 4.5) return color;
+    const color = mix(bg, ink, percent);
+    if (contrast(surface, color) >= 4.5 && contrast(bg, color) >= 4.5) return color;
   }
   return ink;
 }

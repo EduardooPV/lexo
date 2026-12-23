@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
+use crate::cache::Cache;
 use crate::persist::{self, Kind};
 use crate::settings::load_settings;
 use crate::state::AppState;
@@ -49,6 +50,14 @@ where
 
     persist::schedule(app, Kind::History);
     history.clone()
+}
+
+/// Text the user removes from the history must not live on in the cache.
+fn edit_cache(app: &AppHandle, edit: impl FnOnce(&mut Cache)) {
+    if let Ok(mut cache) = app.state::<AppState>().cache.lock() {
+        edit(&mut cache);
+    }
+    persist::schedule(app, Kind::Cache);
 }
 
 pub(crate) fn history_push(app: &AppHandle, source: &str, translated: &str, from: &str, to: &str) {
@@ -112,12 +121,18 @@ pub fn get_history(app: AppHandle) -> Vec<HistoryEntry> {
 
 #[tauri::command]
 pub fn clear_history(app: AppHandle) -> Vec<HistoryEntry> {
+    edit_cache(&app, Cache::clear);
     with_history(&app, |history| history.retain(|entry| entry.pinned))
 }
 
 #[tauri::command]
 pub fn delete_history_entry(app: AppHandle, id: String) -> Vec<HistoryEntry> {
-    with_history(&app, |history| history.retain(|entry| entry.id != id))
+    with_history(&app, |history| {
+        if let Some(index) = history.iter().position(|entry| entry.id == id) {
+            let removed = history.remove(index);
+            edit_cache(&app, |cache| cache.forget(&removed.source));
+        }
+    })
 }
 
 #[tauri::command]

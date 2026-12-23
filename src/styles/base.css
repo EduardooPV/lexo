@@ -7,7 +7,7 @@
   --app-opacity: 1;
 
   --red: #ff79c6;
-  --gray: #909194;
+  --gray: #a5a6a7;
   --focus: #bd93f9;
   --on-accent: #ffffff;
   --on-error: #1b1b1f;
@@ -17,7 +17,6 @@
   --surface-strong: color-mix(in srgb, var(--parchment), var(--ink) 12%);
   --border: color-mix(in srgb, var(--parchment), var(--ink) 20%);
   --hover: color-mix(in srgb, var(--ink), transparent 92%);
-  --placeholder: color-mix(in srgb, var(--ink), transparent 55%);
   --shadow: rgba(0,0,0,0.35);
 
   --radius: 8px;
@@ -28,9 +27,33 @@
 
 body{ font-weight: var(--ui-weight); }
 
+::placeholder{ color: var(--gray); opacity: 1; }
+
 [hidden]{ display: none !important; }
 
 :focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The list opens inside the page, so it stays within the window and scrolls. */
+@supports (appearance: base-select){
+  select, ::picker(select){ appearance: base-select; }
+  select{ align-items: center; }
+  select::picker-icon{ flex: 0 0 auto; font-size: .7em; }
+  ::picker(select){
+    max-height: min(240px, 100%);
+    margin: 4px 0;
+    padding: 4px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 8px 20px var(--shadow);
+  }
+  option{ min-height: 24px; padding: 4px 8px; border-radius: 4px; font-size: 13px; }
+  option:is(:hover, :focus-visible){ background: var(--gold); color: var(--on-accent); outline: none; }
+}
 
 .btn{
   display: inline-flex;
@@ -82,7 +105,7 @@ body{ font-weight: var(--ui-weight); }
 .btn--block{ width: 100%; }
 
 .btn.is-active{ background: var(--red); border-color: var(--red); color: var(--on-error); }
-.btn.is-success{ color: var(--gold); }
+.btn.is-success{ color: var(--focus); }
 
 .status{
   min-height: 14px;

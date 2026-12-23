@@ -50,6 +50,29 @@ describe('first run', () => {
   });
 });
 
+describe('starting with Windows', () => {
+  it('is offered, off until asked for', async () => {
+    const mock = await firstRun({ get_autostart: () => false });
+    expect(el('welcomeAutostart').checked).toBe(false);
+    el('btnSkipWelcome').click();
+    await flush();
+    expect(mock.callsFor('set_autostart')).toHaveLength(0);
+  });
+
+  it.each([
+    ['Later', () => el('btnSkipWelcome').click()],
+    ['Connect', () => { type('welcomeKey', 'brand-new-key:fx'); el('btnConnectDeepl').click(); }]
+  ])('applies the choice on %s and shows it in Settings', async (_, leave) => {
+    const mock = await firstRun({ get_autostart: () => false });
+    el('welcomeAutostart').click();
+    leave();
+    await flush();
+    expect(mock.callsFor('set_autostart').map(({ args }) => args)).toEqual([{ enabled: true }]);
+    expect(el('autostart').checked).toBe(true);
+    expect(el('mainView').hidden).toBe(false);
+  });
+});
+
 describe('connecting a DeepL account', () => {
   it('hands the signup page to the browser instead of opening it in the app', async () => {
     const mock = await firstRun();

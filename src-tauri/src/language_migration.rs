@@ -1,6 +1,9 @@
 use std::{fs, io, path::Path};
 
-use crate::{history::HistoryEntry, paths::write_json};
+use crate::{
+    history::HistoryEntry,
+    paths::{remove_if_present, write_json},
+};
 
 fn migrate_history_targets(history: &mut [HistoryEntry]) -> bool {
     let mut changed = false;
@@ -28,10 +31,7 @@ pub(crate) fn migrate_history_and_cache(dir: &Path) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => return Err(error),
     }
-    match fs::remove_file(dir.join("cache.json")) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        result => result,
-    }
+    remove_if_present(&dir.join("cache.json"))
 }
 
 #[cfg(test)]

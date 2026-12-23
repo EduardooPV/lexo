@@ -35,11 +35,6 @@ async fn refresh_pending_update(app: &AppHandle) -> Result<Option<UpdateInfo>, S
 }
 
 #[tauri::command]
-pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
-    refresh_pending_update(&app).await
-}
-
-#[tauri::command]
 pub fn pending_update(app: AppHandle) -> Option<UpdateInfo> {
     let state = app.state::<AppState>();
     let pending = state.pending_update.lock().ok()?;

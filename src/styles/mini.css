@@ -12,6 +12,10 @@ body{ font-family: var(--ui-font); color: var(--ink); overflow: hidden; }
   cursor: move;
 }
 
+/* It takes the focus every time it opens. A ring around the whole window would
+   only show as coloured dots outside its rounded corners. */
+#bubble:focus{ outline: none; }
+
 /* OCR mode: the recognised text is still on screen behind the bubble, so only
    the translation is worth the space. mini.js moves the close button into the
    translation header before this hides the block it normally lives in. */

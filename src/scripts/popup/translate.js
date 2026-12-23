@@ -10,7 +10,7 @@ let pendingConfirmation = null;
 let latestRequest = 0;
 
 export function updateBadge() {
-  const { primaryLang, secondaryLang, swapHotkey } = state.settings;
+  const { primaryLang, secondaryLang } = state.settings;
   if (state.forcedTarget) {
     const from = state.forcedTarget === primaryLang ? secondaryLang
       : state.forcedTarget === secondaryLang ? primaryLang : state.lastResult?.detectedSource;
@@ -21,8 +21,8 @@ export function updateBadge() {
     dirLabel.textContent = 'Auto';
   }
   const hint = state.forcedTarget
-    ? `pinned direction — click or press ${swapHotkey} to change`
-    : `detected automatically — click or press ${swapHotkey} to pin a direction`;
+    ? 'pinned direction — click to change'
+    : 'detected automatically — click to pin a direction';
   setLabel(dirBadge, `${dirLabel.textContent}: ${hint}`);
   dirBadge.classList.toggle('is-forced', Boolean(state.forcedTarget));
   el('targetSelect').value = state.forcedTarget || '';

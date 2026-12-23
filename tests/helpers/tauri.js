@@ -1,8 +1,6 @@
 export const DEFAULT_SETTINGS = {
   hotkey: 'Alt+R',
-  swapHotkey: 'Alt+E',
   selectionHotkey: 'Alt+T',
-  replaceHotkey: 'Alt+Shift+T',
   ocrHotkey: 'Alt+S',
   autoTranslateClipboard: false,
   shortcutsPaused: false,
@@ -19,7 +17,7 @@ export const DEFAULT_SETTINGS = {
     fontWeight: 400,
     zoom: 1
   },
-  settingsVersion: 1
+  settingsVersion: 3
 };
 
 export function sampleHistory() {
@@ -55,7 +53,7 @@ export function createTauriMock(overrides = {}) {
     update_shortcuts: () => null,
     get_autostart: () => true,
     set_autostart: () => null,
-    ocr_available: () => true,
+    shortcut_problem: () => null,
     get_history: () => [],
     export_history: () => null,
     clear_history: () => [],
@@ -72,7 +70,6 @@ export function createTauriMock(overrides = {}) {
       target: target || 'EN-US',
       cached: false
     }),
-    check_for_update: () => null,
     pending_update: () => null,
     install_update: () => null,
     app_version: () => '9.9.9',

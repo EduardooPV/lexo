@@ -17,8 +17,8 @@ A clear description of what's wrong.
 What you expected to happen.
 
 **Environment**
-- OS: [e.g. Windows 11, macOS 14, Ubuntu 22.04]
-- Lexo version: [see Settings, or the installer filename]
+- Windows version: [e.g. Windows 11 24H2]
+- Lexo version: [shown at the end of Settings]
 - DeepL plan: [Free / Pro]
 
 **Additional context**

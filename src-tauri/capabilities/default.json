@@ -5,12 +5,6 @@
   "windows": ["popup", "mini", "overlay"],
   "permissions": [
     "core:default",
-    "core:window:allow-start-dragging",
-    "core:window:allow-show",
-    "core:window:allow-hide",
-    "core:window:allow-set-focus",
-    "core:event:default",
-    "updater:default",
-    "notification:default"
+    "core:window:allow-start-dragging"
   ]
 }

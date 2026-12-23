@@ -25,7 +25,7 @@ it('names popup controls and labels dynamically rendered history actions', async
   await flush();
   expectNamedButtons();
   expectLiveStatuses();
-  for (const button of el('historyList').querySelectorAll('button')) {
+  for (const button of el('historyList').querySelectorAll('[data-icon]')) {
     expect(button.getAttribute('aria-label')).toBe(button.title);
   }
   expect(el('historyList').querySelector('[data-action="pin"]').getAttribute('aria-label')).toBe('Unpin');
@@ -55,6 +55,44 @@ it('moves focus to the active view and reflects monthly usage in the progressbar
   expect(badge.getAttribute('aria-label')).toBe(badge.title);
   expect(badge.getAttribute('aria-label')).toContain(el('dirLabel').textContent);
   await flush();
+});
+
+it('opens a history entry from a real button and keeps the focus on the list', async () => {
+  let entries = sampleHistory();
+  await mountPopup({
+    get_history: () => entries,
+    toggle_history_pin: () => entries,
+    delete_history_entry: ({ id }) => (entries = entries.filter((entry) => entry.id !== id))
+  });
+  const action = (id, name) => document.querySelector(`[data-id="${id}"] [data-action="${name}"]`);
+  el('btnHistory').click();
+  await flush();
+
+  action('1', 'pin').click();
+  await flush();
+  expect(document.activeElement).toBe(action('1', 'pin'));
+  action('1', 'delete').click();
+  await flush();
+  expect(document.activeElement).toBe(action('2', 'delete'));
+  document.querySelector('[data-id="2"] button.history-body').click();
+  await flush();
+  expect(el('mainView').hidden).toBe(false);
+  expect(el('src').value).toBe('The build failed on the Windows runner');
+
+  el('btnHistory').click();
+  await flush();
+  action('2', 'delete').click();
+  await flush();
+  expect(document.activeElement).toBe(el('historySearch'));
+});
+
+it('includes the current combination in the name of each shortcut button', async () => {
+  await mountPopup();
+  for (const id of ['hotkey', 'selectionHotkey', 'ocrHotkey']) {
+    const name = el(id).getAttribute('aria-labelledby').split(' ').map((part) => el(part).textContent);
+    expect(name).toHaveLength(2);
+    expect(name[1]).toBe(DEFAULT_SETTINGS[id]);
+  }
 });
 
 it('focuses the key field when the popup opens to Welcome', async () => {

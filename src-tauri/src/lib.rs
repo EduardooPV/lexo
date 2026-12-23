@@ -1,6 +1,10 @@
+#[cfg(not(windows))]
+compile_error!("Lexo only supports Windows.");
+
 mod autostart;
 mod cache;
 mod capture;
+mod clipboard;
 mod deepl;
 mod history;
 mod history_export;
@@ -28,17 +32,16 @@ use tauri::{
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_global_shortcut::{Shortcut, ShortcutState};
 
-use crate::autostart::seed_or_refresh_autostart;
+use crate::autostart::refresh_autostart;
 use crate::capture::start_region_capture;
-use crate::selection::{replace_selection, translate_selection};
-use crate::settings::{load_settings, update_popup_position, Settings};
+use crate::selection::translate_selection;
+use crate::settings::{load_settings, update_popup_position};
 use crate::shortcuts::{register_global_shortcuts, set_shortcuts_paused};
 use crate::state::{load_state, AppState};
 use crate::tray::{build_tray_menu, open_view, tray_tooltip};
 use crate::updater::check_for_update_on_startup;
 use crate::windows::{show_popup, toggle_popup};
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     run_app().expect("error while running tauri application");
 }
@@ -91,8 +94,6 @@ fn run_app() -> tauri::Result<()> {
 
                     if matches(&settings.selection_hotkey) {
                         translate_selection(app);
-                    } else if matches(&settings.replace_hotkey) {
-                        replace_selection(app);
                     } else if matches(&settings.ocr_hotkey) {
                         start_region_capture(app.clone());
                     } else {
@@ -105,8 +106,7 @@ fn run_app() -> tauri::Result<()> {
             settings::get_settings,
             settings::save_settings,
             shortcuts::update_shortcuts,
-            shortcuts::get_shortcuts_paused,
-            shortcuts::set_shortcuts_paused,
+            shortcuts::shortcut_problem,
             deepl::translate,
             deepl::get_usage,
             deepl::verify_deepl_key,
@@ -126,29 +126,21 @@ fn run_app() -> tauri::Result<()> {
             windows::resize_mini,
             autostart::set_autostart,
             autostart::get_autostart,
-            capture::ocr_available,
             capture::ocr_region,
             capture::start_region_capture,
             capture::cancel_region_capture,
-            updater::check_for_update,
             updater::pending_update,
             updater::app_version,
             updater::install_update
         ])
         .setup(|app| {
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-
             let handle = app.handle().clone();
 
             let settings = load_settings(&handle);
-            if let Err(error) = register_global_shortcuts(&handle, &settings) {
-                eprintln!("Shortcut registration issue: {error}");
-                let fallback = Settings::default();
-                let _ = register_global_shortcuts(&handle, &fallback);
-            }
+            // The popup shows what went wrong, if anything did.
+            let _ = register_global_shortcuts(&handle, &settings);
 
-            seed_or_refresh_autostart(&handle);
+            refresh_autostart(&handle);
             check_for_update_on_startup(&handle);
 
             TrayIconBuilder::with_id("main-tray")
@@ -162,7 +154,7 @@ fn run_app() -> tauri::Result<()> {
                     "settings" => open_view(app, "settings"),
                     "pause" => {
                         let paused = !load_settings(app).shortcuts_paused;
-                        let _ = set_shortcuts_paused(app.clone(), paused);
+                        let _ = set_shortcuts_paused(app, paused);
                     }
                     "quit" => app.exit(0),
                     _ => {}

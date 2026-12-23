@@ -5,6 +5,7 @@ export const listen = window.__TAURI__.event.listen;
 export const getSettings = () => invoke('get_settings');
 export const saveSettings = (settings) => invoke('save_settings', { settings });
 export const updateShortcuts = () => invoke('update_shortcuts');
+export const shortcutProblem = () => invoke('shortcut_problem');
 
 export const translate = (text, target = null, confirmed = false) =>
   invoke('translate', { text, target, confirmed });
@@ -34,7 +35,6 @@ export const pendingUpdate = () => invoke('pending_update');
 export const installUpdate = () => invoke('install_update');
 export const appVersion = () => invoke('app_version');
 
-export const ocrAvailable = () => invoke('ocr_available');
 export const ocrRegion = (rect) => invoke('ocr_region', rect);
 export const startRegionCapture = () => invoke('start_region_capture');
 export const cancelRegionCapture = () => invoke('cancel_region_capture');
@@ -44,7 +44,6 @@ const MESSAGES = [
   ['deepl_auth', 'DeepL rejected the key. Check it in Settings.'],
   ['region_too_small', 'That region is too small — drag a larger area.'],
   ['ocr_unavailable', 'Windows has no OCR language pack installed. Add English or Portuguese under Settings › Time & language.'],
-  ['ocr_unsupported', 'Screen OCR is only available on Windows.'],
   ['capture_error', 'Could not read that screen region.'],
   ['ocr_error', 'Could not read the text in that region.'],
   ['open_error', 'Could not open the browser. Go to deepl.com/pro-api manually.'],

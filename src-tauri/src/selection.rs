@@ -1,9 +1,9 @@
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::AppHandle;
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
-use crate::deepl::translate_text;
-use crate::history::unique_id;
+use crate::clipboard;
 use crate::windows::{show_mini, MiniPayload};
 
 /// How long to wait for a simulated copy to actually reach the clipboard. A
@@ -17,9 +17,12 @@ const CLIPBOARD_POLL: Duration = Duration::from_millis(25);
 /// How long to give the user to let go of the hotkey's own modifiers.
 const MODIFIER_TIMEOUT: Duration = Duration::from_millis(500);
 
+/// Held during a capture, so a second one cannot save the first one's copy as
+/// if it were the user's clipboard.
+static CAPTURING: Mutex<()> = Mutex::new(());
+
 struct Captured {
     cursor: Option<(i32, i32)>,
-    original: Option<String>,
     text: String,
 }
 
@@ -32,9 +35,7 @@ fn press_combo(enigo: &mut enigo::Enigo, key: enigo::Key) {
     let _ = enigo.key(Key::Control, Direction::Release);
 }
 
-/// Whether any modifier is physically held right now. Only Windows can answer;
-/// everywhere else this stays `false` and the wait below is a no-op.
-#[cfg(target_os = "windows")]
+/// Whether any modifier is physically held right now.
 fn modifiers_down() -> bool {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         GetAsyncKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
@@ -46,11 +47,6 @@ fn modifiers_down() -> bool {
             .iter()
             .any(|key| GetAsyncKeyState(*key as i32) as u16 & 0x8000 != 0)
     }
-}
-
-#[cfg(not(target_os = "windows"))]
-fn modifiers_down() -> bool {
-    false
 }
 
 /// The hotkey that got us here is a modifier combo (Alt+T by default) and the
@@ -95,34 +91,17 @@ where
     }
 }
 
-/// Waits for the copy to land: anything on the clipboard that is neither the
-/// marker nor empty. A fixed sleep used to stand in for this, and a read that
-/// failed — which is what happens while the other app still owns the clipboard
-/// — counted as "nothing was selected", so a perfectly good selection came back
-/// empty.
-fn await_copy(app: &AppHandle, sentinel: &str, timeout: Duration) -> Option<String> {
+/// Waits for the copy to land: a clipboard that changed since `before` and has
+/// text on it. A read can fail while the other app still owns the clipboard, so
+/// a failure only means "not yet".
+fn await_copy(app: &AppHandle, before: u32, timeout: Duration) -> Option<String> {
     poll_for(timeout, || {
-        let text = app.clipboard().read_text().ok()?;
-        (text != sentinel && !text.is_empty()).then_some(text)
-    })
-}
-
-/// Puts the marker on the clipboard and makes sure it stuck — the write can be
-/// swallowed while another process holds the clipboard, and everything after
-/// this reads "still the marker" as "nothing was copied".
-fn write_sentinel(app: &AppHandle, sentinel: &str) {
-    for _ in 0..4 {
-        if app.clipboard().write_text(sentinel).is_ok()
-            && app
-                .clipboard()
-                .read_text()
-                .map(|text| text == sentinel)
-                .unwrap_or(false)
-        {
-            return;
+        if clipboard::sequence() == before {
+            return None;
         }
-        std::thread::sleep(CLIPBOARD_POLL);
-    }
+        let text = app.clipboard().read_text().ok()?;
+        (!text.is_empty()).then_some(text)
+    })
 }
 
 fn capture_selection(app: &AppHandle, enigo: &mut enigo::Enigo) -> Captured {
@@ -131,41 +110,29 @@ fn capture_selection(app: &AppHandle, enigo: &mut enigo::Enigo) -> Captured {
     // Read before the waiting starts: the bubble belongs where the cursor was
     // when the hotkey fired, not where it drifted to afterwards.
     let cursor = enigo.location().ok();
-    let original = app.clipboard().read_text().ok();
-    let sentinel = format!("__lexo_marker_{}__", unique_id());
-    write_sentinel(app, &sentinel);
-
     release_modifiers(enigo);
 
-    #[cfg(target_os = "windows")]
-    let (primary, fallback) = (Key::C, Some(Key::Insert));
-    #[cfg(not(target_os = "windows"))]
-    let (primary, fallback) = (Key::Unicode('c'), None);
-
-    press_combo(enigo, primary);
-    let mut selected = await_copy(app, &sentinel, COPY_TIMEOUT);
+    let original = clipboard::save();
+    let before = clipboard::sequence();
 
     // Ctrl+Insert is the older copy binding, and some apps still answer only
     // to that one.
-    if selected.is_none() {
-        if let Some(key) = fallback {
+    let text = [(Key::C, COPY_TIMEOUT), (Key::Insert, FALLBACK_TIMEOUT)]
+        .into_iter()
+        .find_map(|(key, timeout)| {
             press_combo(enigo, key);
-            selected = await_copy(app, &sentinel, FALLBACK_TIMEOUT);
+            await_copy(app, before, timeout)
+        })
+        .unwrap_or_default();
+
+    // With nothing selected the clipboard was never touched.
+    if clipboard::sequence() != before {
+        if let Some(original) = original {
+            clipboard::restore(&original);
         }
     }
 
-    Captured {
-        cursor,
-        original,
-        text: selected.unwrap_or_default(),
-    }
-}
-
-fn restore_clipboard(app: &AppHandle, original: &Option<String>) {
-    if let Some(text) = original {
-        std::thread::sleep(Duration::from_millis(60));
-        let _ = app.clipboard().write_text(text.clone());
-    }
+    Captured { cursor, text }
 }
 
 fn new_enigo() -> Option<enigo::Enigo> {
@@ -180,11 +147,13 @@ pub(crate) fn cursor_position() -> Option<(i32, i32)> {
 pub(crate) fn translate_selection(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
+        let Ok(_capturing) = CAPTURING.try_lock() else {
+            return;
+        };
         let Some(mut enigo) = new_enigo() else {
             return;
         };
         let captured = capture_selection(&app, &mut enigo);
-        restore_clipboard(&app, &captured.original);
 
         show_mini(
             &app,
@@ -195,66 +164,6 @@ pub(crate) fn translate_selection(app: &AppHandle) {
                 error: None,
             },
         );
-    });
-}
-
-pub(crate) fn replace_selection(app: &AppHandle) {
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let Some(mut enigo) = new_enigo() else {
-            return;
-        };
-        let captured = capture_selection(&app, &mut enigo);
-        let anchor = captured.cursor.map(|(x, y)| (x + 16, y + 26));
-
-        if captured.text.trim().is_empty() {
-            restore_clipboard(&app, &captured.original);
-            show_mini(
-                &app,
-                anchor,
-                MiniPayload {
-                    text: String::new(),
-                    origin: "selection".to_string(),
-                    error: None,
-                },
-            );
-            return;
-        }
-
-        match tauri::async_runtime::block_on(translate_text(
-            &app,
-            captured.text.clone(),
-            None,
-            false,
-        )) {
-            Ok(result) => {
-                let _ = app.clipboard().write_text(result.text);
-                std::thread::sleep(Duration::from_millis(80));
-                #[cfg(target_os = "windows")]
-                press_combo(&mut enigo, enigo::Key::V);
-                #[cfg(not(target_os = "windows"))]
-                press_combo(&mut enigo, enigo::Key::Unicode('v'));
-                std::thread::sleep(Duration::from_millis(220));
-                restore_clipboard(&app, &captured.original);
-            }
-            Err(error) => {
-                let error = if error.starts_with("too_long:") {
-                    "replace_too_long: Selection too long to replace automatically. Use the translate shortcut instead.".into()
-                } else {
-                    error
-                };
-                restore_clipboard(&app, &captured.original);
-                show_mini(
-                    &app,
-                    anchor,
-                    MiniPayload {
-                        text: captured.text,
-                        origin: "selection".to_string(),
-                        error: Some(error),
-                    },
-                );
-            }
-        }
     });
 }
 

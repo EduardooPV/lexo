@@ -24,14 +24,15 @@ describe('startup', () => {
     await mountPopup();
     expect(el('hotkey').textContent).toBe('Alt+R');
     expect(el('selectionHotkey').textContent).toBe('Alt+T');
-    expect(el('replaceHotkey').textContent).toBe('Alt+Shift+T');
     expect(el('ocrHotkey').textContent).toBe('Alt+S');
   });
 
-  it('hides the OCR affordances when the backend reports no OCR', async () => {
-    await mountPopup({ ocr_available: () => false });
-    expect(el('btnOcr').hidden).toBe(true);
-    expect(el('ocrHotkeyField').hidden).toBe(true);
+  it('says so when a shortcut could not be registered at startup', async () => {
+    await mountPopup({
+      shortcut_problem: () => "Translate the selection: 'Alt+T' is in use by another app."
+    });
+    expect(el('status').textContent).toContain("'Alt+T' is in use by another app.");
+    expect(el('status').classList.contains('error')).toBe(true);
   });
 });
 
@@ -286,7 +287,7 @@ describe('shortcut recorder', () => {
 describe('shortcuts panel', () => {
   it('keeps every recorder in its own panel, out of the crowded settings one', async () => {
     await mountPopup();
-    const recorders = ['hotkey', 'selectionHotkey', 'replaceHotkey', 'ocrHotkey', 'swapHotkey'];
+    const recorders = ['hotkey', 'selectionHotkey', 'ocrHotkey'];
 
     recorders.forEach((id) => {
       expect(el('shortcutsView').contains(el(id))).toBe(true);
@@ -471,6 +472,17 @@ describe('navigation', () => {
     press(document, { key: 'Escape' });
     await flush();
     expect(mock.callsFor('hide_popup')).toHaveLength(1);
+  });
+
+  it('leaves Escape to an open language list instead of closing the panel', async () => {
+    await mountPopup();
+    el('btnSettings').click();
+    await flush();
+    const escape = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    el('primaryLang').options[0].dispatchEvent(escape());
+    expect(el('settingsView').hidden).toBe(false);
+    el('primaryLang').dispatchEvent(escape());
+    expect(el('settingsView').hidden).toBe(true);
   });
 
   it('returns to the translator from any panel through the home button', async () => {

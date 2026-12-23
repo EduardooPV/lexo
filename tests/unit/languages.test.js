@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { LANGUAGES, baseOf, languageName } from '../../src/scripts/shared/languages.js';
 import { detectedSpeechLanguage, guessSpokenLanguage, speechLocale } from '../../src/scripts/shared/speech.js';
@@ -21,6 +22,13 @@ it('uses unique target codes and keeps legacy EN and PT as source aliases', () =
   expect(codes).toContain('PT-BR');
   expect(codes).not.toContain('EN');
   expect(codes).not.toContain('PT');
+});
+
+it('lists the same languages as the backend, which rejects any other', () => {
+  const rust = readFileSync('src-tauri/src/languages.rs', 'utf8').replaceAll('\r\n', '\n');
+  const backend = [...rust.matchAll(/^ {4}\("([A-Z0-9-]+)", "(.+)"\),$/gm)].map(([, code, name]) => ({ code, name }));
+  expect(backend.length).toBeGreaterThan(100);
+  expect(LANGUAGES).toEqual(backend);
 });
 
 it('uses the correct locale for speech and honors a detected language variant', () => {

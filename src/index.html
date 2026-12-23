@@ -10,17 +10,17 @@
 <body>
 <div id="app">
 
-  <div class="titlebar" data-tauri-drag-region>
-    <div class="titlebar-title" data-tauri-drag-region>Lexo</div>
-    <div class="titlebar-actions" role="toolbar" aria-label="Views">
+  <header class="titlebar" data-tauri-drag-region>
+    <h1 class="titlebar-title" data-tauri-drag-region>Lexo</h1>
+    <nav class="titlebar-actions" aria-label="Views">
       <button class="btn btn--subtle btn--sm btn--icon" id="btnHome" data-icon="home" title="Translator" aria-current="page"></button>
       <button class="btn btn--subtle btn--sm btn--icon" id="btnHistory" data-icon="history" title="History"></button>
       <button class="btn btn--subtle btn--sm btn--icon" id="btnAppearance" data-icon="palette" title="Appearance"></button>
       <button class="btn btn--subtle btn--sm btn--icon" id="btnShortcuts" data-icon="keyboard" title="Shortcuts"></button>
       <button class="btn btn--subtle btn--sm btn--icon" id="btnSettings" data-icon="settings" title="Settings"></button>
       <button class="btn btn--subtle btn--sm btn--icon" id="btnClose" data-icon="close" title="Close (Esc)"></button>
-    </div>
-  </div>
+    </nav>
+  </header>
 
   <div class="update-banner" id="updateBanner" hidden>
     <span data-icon="refresh"></span>
@@ -52,7 +52,6 @@
     </div>
 
     <div class="status" id="status" aria-live="polite" aria-atomic="true"></div>
-    <div class="usage-hint" id="usageHint" hidden></div>
 
     <div class="output-card" id="outputCard" role="region" aria-label="Translation" hidden>
       <div class="output-head">
@@ -88,7 +87,7 @@
     </div>
   </main>
 
-  <section id="welcomeView" hidden>
+  <main id="welcomeView" hidden>
     <h2 class="panel-title" tabindex="-1">Welcome to Lexo</h2>
 
     <p class="welcome-lead">
@@ -110,14 +109,19 @@
       <span class="field-hint">DeepL lists it under Account › API keys. Lexo sends the key only to the DeepL API.</span>
     </label>
 
+    <label class="field field-inline">
+      <input type="checkbox" id="welcomeAutostart">
+      <span class="field-label">Start Lexo with Windows, ready in the background</span>
+    </label>
+
     <div class="panel-actions">
       <button class="btn btn--primary" id="btnConnectDeepl">Connect</button>
       <button class="btn btn--ghost" id="btnSkipWelcome">Later</button>
     </div>
     <div class="status" id="welcomeStatus" aria-live="polite" aria-atomic="true"></div>
-  </section>
+  </main>
 
-  <section id="historyView" hidden>
+  <main id="historyView" hidden>
     <h2 class="panel-title" tabindex="-1">History</h2>
 
     <div class="history-search">
@@ -125,38 +129,42 @@
       <input type="search" id="historySearch" aria-label="Search translations" placeholder="Search translations..." spellcheck="false" autocomplete="off">
     </div>
 
-    <div class="history-list" id="historyList"></div>
+    <ul class="history-list" id="historyList"></ul>
     <p class="field-hint" id="historyDisabledHint" hidden>History is turned off in Settings.</p>
 
-    <div class="panel-actions">
-      <button class="btn btn--ghost" id="btnExportJson" disabled>
-        <span data-icon="download"></span>Export JSON
-      </button>
-      <button class="btn btn--ghost" id="btnExportCsv" disabled>
-        <span data-icon="download"></span>Export CSV
-      </button>
-      <button class="btn btn--danger" id="btnClearHistory" title="Pinned entries are kept">
-        <span data-icon="trash"></span>Clear
-      </button>
-      <button class="btn btn--ghost" id="btnBackHistory">
-        <span data-icon="back"></span>Back
-      </button>
+    <div class="panel-footer">
+      <div class="panel-actions">
+        <button class="btn btn--ghost" id="btnExportJson" disabled>
+          <span data-icon="download"></span>Export JSON
+        </button>
+        <button class="btn btn--ghost" id="btnExportCsv" disabled>
+          <span data-icon="download"></span>Export CSV
+        </button>
+        <button class="btn btn--danger" id="btnClearHistory" title="Pinned entries are kept">
+          <span data-icon="trash"></span>Clear
+        </button>
+        <button class="btn btn--ghost" id="btnBackHistory">
+          <span data-icon="back"></span>Back
+        </button>
+      </div>
+      <div class="status" id="historyStatus" aria-live="polite" aria-atomic="true"></div>
     </div>
-    <div class="status" id="historyStatus" aria-live="polite" aria-atomic="true"></div>
-  </section>
+  </main>
 
-  <section id="settingsView" hidden>
+  <main id="settingsView" hidden>
     <h2 class="panel-title" tabindex="-1">Settings</h2>
 
     <h3 class="settings-heading">Languages</h3>
-    <label class="field">
-      <span class="field-label">My language</span>
-      <select id="primaryLang"></select>
-    </label>
-    <label class="field">
-      <span class="field-label">Translate to</span>
-      <select id="secondaryLang"></select>
-    </label>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">My language</span>
+        <select id="primaryLang"></select>
+      </label>
+      <label class="field">
+        <span class="field-label">Translate to</span>
+        <select id="secondaryLang"></select>
+      </label>
+    </div>
     <label class="field">
       <span class="field-label">Formality</span>
       <select id="formality" aria-describedby="formalityHint">
@@ -188,7 +196,7 @@
 
     <label class="field field-inline">
       <input type="checkbox" id="autostart">
-      <span class="field-label">Start with the system (run in background)</span>
+      <span class="field-label">Start with Windows, in the background</span>
     </label>
 
     <label class="field field-inline">
@@ -211,60 +219,53 @@
       <span data-icon="reset"></span>Reset to defaults
     </button>
 
-    <div class="panel-actions">
-      <button class="btn btn--primary" id="btnSaveSettings">Save</button>
-      <button class="btn btn--ghost" id="btnBackSettings">
-        <span data-icon="back"></span>Back
-      </button>
-    </div>
-    <div class="status" id="settingsStatus" aria-live="polite" aria-atomic="true"></div>
     <div class="app-version" id="appVersion"></div>
-  </section>
 
-  <section id="shortcutsView" hidden>
+    <div class="panel-footer">
+      <div class="panel-actions">
+        <button class="btn btn--primary" id="btnSaveSettings">Save</button>
+        <button class="btn btn--ghost" id="btnBackSettings">
+          <span data-icon="back"></span>Back
+        </button>
+      </div>
+      <div class="status" id="settingsStatus" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </main>
+
+  <main id="shortcutsView" hidden>
     <h2 class="panel-title" tabindex="-1">Shortcuts</h2>
 
     <p class="panel-lead">Click a combination to record a new one. They apply as soon as you save.</p>
 
     <div class="field">
       <span class="field-label" id="lbl-hotkey">Open the translator</span>
-      <button type="button" class="btn recorder" id="hotkey" aria-labelledby="lbl-hotkey"></button>
+      <button type="button" class="btn recorder" id="hotkey" aria-labelledby="lbl-hotkey hotkey"></button>
     </div>
 
     <div class="field">
       <span class="field-label" id="lbl-selection-hotkey">Translate the selection</span>
-      <button type="button" class="btn recorder" id="selectionHotkey" aria-labelledby="lbl-selection-hotkey"></button>
+      <button type="button" class="btn recorder" id="selectionHotkey" aria-labelledby="lbl-selection-hotkey selectionHotkey"></button>
       <span class="field-hint">Select text anywhere and the translation pops up at the cursor.</span>
     </div>
 
     <div class="field">
-      <span class="field-label" id="lbl-replace-hotkey">Translate and replace</span>
-      <button type="button" class="btn recorder" id="replaceHotkey" aria-labelledby="lbl-replace-hotkey"></button>
-      <span class="field-hint">Overwrites the selected text with its translation, in place.</span>
-    </div>
-
-    <div class="field" id="ocrHotkeyField">
       <span class="field-label" id="lbl-ocr-hotkey">Translate a region of the screen</span>
-      <button type="button" class="btn recorder" id="ocrHotkey" aria-labelledby="lbl-ocr-hotkey"></button>
+      <button type="button" class="btn recorder" id="ocrHotkey" aria-labelledby="lbl-ocr-hotkey ocrHotkey"></button>
       <span class="field-hint">Drag a box over anything on screen — images and video included — and Windows reads the text.</span>
     </div>
 
-    <div class="field">
-      <span class="field-label" id="lbl-swap-hotkey">Swap direction</span>
-      <button type="button" class="btn recorder" id="swapHotkey" aria-labelledby="lbl-swap-hotkey"></button>
-      <span class="field-hint">Works while the translator is focused.</span>
+    <div class="panel-footer">
+      <div class="panel-actions">
+        <button class="btn btn--primary" id="btnSaveShortcuts">Save</button>
+        <button class="btn btn--ghost" id="btnBackShortcuts">
+          <span data-icon="back"></span>Back
+        </button>
+      </div>
+      <div class="status" id="shortcutsStatus" aria-live="polite" aria-atomic="true"></div>
     </div>
+  </main>
 
-    <div class="panel-actions">
-      <button class="btn btn--primary" id="btnSaveShortcuts">Save</button>
-      <button class="btn btn--ghost" id="btnBackShortcuts">
-        <span data-icon="back"></span>Back
-      </button>
-    </div>
-    <div class="status" id="shortcutsStatus" aria-live="polite" aria-atomic="true"></div>
-  </section>
-
-  <section id="appearanceView" hidden>
+  <main id="appearanceView" hidden>
     <h2 class="panel-title" tabindex="-1">Appearance</h2>
 
     <label class="field">
@@ -316,14 +317,16 @@
       <select id="themeSelect"></select>
     </label>
 
-    <div class="panel-actions">
-      <button class="btn btn--primary" id="btnSaveAppearance">Save</button>
-      <button class="btn btn--ghost" id="btnBackAppearance">
-        <span data-icon="back"></span>Back
-      </button>
+    <div class="panel-footer">
+      <div class="panel-actions">
+        <button class="btn btn--primary" id="btnSaveAppearance">Save</button>
+        <button class="btn btn--ghost" id="btnBackAppearance">
+          <span data-icon="back"></span>Back
+        </button>
+      </div>
+      <div class="status" id="appearanceStatus" aria-live="polite" aria-atomic="true"></div>
     </div>
-    <div class="status" id="appearanceStatus" aria-live="polite" aria-atomic="true"></div>
-  </section>
+  </main>
 
 </div>
 <script type="module" src="scripts/popup/index.js"></script>

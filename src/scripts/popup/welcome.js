@@ -1,8 +1,23 @@
 import * as api from '../shared/api.js';
 import { el, status } from './dom.js';
-import { renderUsageHint } from './settings.js';
 import { state } from './state.js';
 import { fail, fitWindow, showView, toast } from './views.js';
+
+async function saveAutostartChoice() {
+  const enabled = el('welcomeAutostart').checked;
+  // Left alone when nothing changed: turning off what was never on is an error.
+  if (enabled === el('autostart').checked) return;
+  try {
+    await api.setAutostart(enabled);
+    el('autostart').checked = enabled;
+  } catch (_) {}
+}
+
+export async function skipWelcome() {
+  state.skippedWelcome = true;
+  await saveAutostartChoice();
+  showView('main');
+}
 
 export async function connectDeepl() {
   const statusNode = el('welcomeStatus');
@@ -20,11 +35,11 @@ export async function connectDeepl() {
   fitWindow();
 
   try {
-    const usage = await api.verifyDeeplKey(key);
+    await api.verifyDeeplKey(key);
     const warning = await api.saveSettings({ ...state.settings, deeplKey: key });
     state.settings = { ...state.settings, deeplKey: key };
     el('deeplKey').value = key;
-    renderUsageHint(usage);
+    await saveAutostartChoice();
     showView('main');
     toast(status, warning || 'Connected to DeepL.', warning ? 6000 : undefined);
   } catch (error) {

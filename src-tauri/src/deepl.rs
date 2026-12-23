@@ -131,6 +131,7 @@ fn next_target<'a>(
 
 async fn post_translation(
     client: &reqwest::Client,
+    url: &str,
     text: &str,
     target: &str,
     source: Option<&str>,
@@ -144,7 +145,7 @@ async fn post_translation(
     }
 
     client
-        .post(deepl_endpoint(key, "translate"))
+        .post(url)
         .timeout(Duration::from_secs(10))
         .header("Authorization", format!("DeepL-Auth-Key {key}"))
         .header(reqwest::header::CONTENT_TYPE, "application/json")
@@ -156,17 +157,18 @@ async fn post_translation(
 
 async fn deepl_translate(
     client: &reqwest::Client,
+    url: &str,
     text: &str,
     target: &str,
     source: Option<&str>,
     key: &str,
     formality: &str,
 ) -> Result<(String, String), String> {
-    let mut response = post_translation(client, text, target, source, key, formality).await?;
+    let mut response = post_translation(client, url, text, target, source, key, formality).await?;
     // A source language DeepL does not accept must not break the translation:
     // ask again and let it detect the language itself.
     if source.is_some() && response.status().as_u16() == 400 {
-        response = post_translation(client, text, target, None, key, formality).await?;
+        response = post_translation(client, url, text, target, None, key, formality).await?;
     }
 
     check_status(response.status().as_u16())?;
@@ -211,8 +213,9 @@ async fn translate_target(
         });
     }
 
+    let url = deepl_endpoint(key, "translate");
     let (translated, detected_source) =
-        deepl_translate(client, text, &target, source, key, formality).await?;
+        deepl_translate(client, &url, text, &target, source, key, formality).await?;
     cache_store(app, text, &scope, formality, &translated, &detected_source);
     Ok(TranslationResult {
         text: translated,
@@ -393,6 +396,84 @@ pub fn open_deepl_signup(app: AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Answers one request per response and hands back the bodies it received.
+    fn fake_deepl(
+        responses: Vec<(u16, &'static str)>,
+    ) -> (String, std::thread::JoinHandle<Vec<serde_json::Value>>) {
+        use std::io::{BufRead, BufReader, Read, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            responses
+                .into_iter()
+                .map(|(status, answer)| {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    let mut reader = BufReader::new(stream.try_clone().unwrap());
+                    let mut length = 0;
+                    loop {
+                        let mut line = String::new();
+                        reader.read_line(&mut line).unwrap();
+                        let line = line.trim().to_ascii_lowercase();
+                        if let Some(value) = line.strip_prefix("content-length:") {
+                            length = value.trim().parse().unwrap();
+                        }
+                        if line.is_empty() {
+                            break;
+                        }
+                    }
+                    let mut body = vec![0; length];
+                    reader.read_exact(&mut body).unwrap();
+                    write!(
+                        stream,
+                        "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{answer}",
+                        answer.len()
+                    )
+                    .unwrap();
+                    serde_json::from_slice(&body).unwrap()
+                })
+                .collect()
+        });
+        (url, server)
+    }
+
+    fn translate_with(
+        responses: Vec<(u16, &'static str)>,
+        source: Option<&str>,
+    ) -> (Result<(String, String), String>, Vec<serde_json::Value>) {
+        let (url, server) = fake_deepl(responses);
+        let result = tauri::async_runtime::block_on(deepl_translate(
+            &reqwest::Client::new(),
+            &url,
+            "bom dia",
+            "EN-US",
+            source,
+            "key",
+            "default",
+        ));
+        (result, server.join().unwrap())
+    }
+
+    const ANSWER: &str =
+        r#"{"translations":[{"text":"good morning","detected_source_language":"pt"}]}"#;
+
+    #[test]
+    fn retries_without_the_source_language_when_deepl_refuses_it() {
+        let (result, requests) = translate_with(vec![(400, "{}"), (200, ANSWER)], Some("PT"));
+        assert_eq!(result.unwrap(), ("good morning".into(), "PT".into()));
+        assert_eq!(requests[0]["source_lang"], "PT");
+        assert!(requests[1].get("source_lang").is_none());
+    }
+
+    #[test]
+    fn reports_quota_empty_and_malformed_answers() {
+        let error = |status, answer| translate_with(vec![(status, answer)], None).0.unwrap_err();
+        assert!(error(456, "{}").starts_with("limit:"));
+        assert!(error(400, "{}").starts_with("http_error:"));
+        assert!(error(200, r#"{"translations":[]}"#).starts_with("api_error:"));
+        assert!(error(200, "not json").starts_with("decode_error:"));
+    }
 
     #[test]
     fn warmup_is_throttled_for_sixty_seconds() {

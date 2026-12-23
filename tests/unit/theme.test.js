@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_APPEARANCE, THEMES, applyAppearance, clampZoom, contrast, errorOn, focusOn,
-  readableOn, secondaryOn
+  readableOn, secondaryOn, surfaceOn
 } from '../../src/scripts/shared/theme.js';
 
 describe('readableOn', () => {
@@ -35,12 +35,14 @@ describe('accessible contrast', () => {
   it.each(THEMES)('meets text and focus thresholds for $name', ({ bg, text, accent }) => {
     expect(contrast(bg, text)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(bg, secondaryOn(bg, text))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(surfaceOn(bg, text), text)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(surfaceOn(bg, text), secondaryOn(bg, text))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(bg, errorOn(bg))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(bg, focusOn(bg, accent, text))).toBeGreaterThanOrEqual(3);
   });
 
   it('uses the first qualifying mixture and falls back to the supplied text color', () => {
-    expect(secondaryOn('#282a36', '#f8f8f2')).toBe('#909194');
+    expect(secondaryOn('#282a36', '#f8f8f2')).toBe('#a5a6a7');
     expect(secondaryOn('#000000', '#222222')).toBe('#222222');
     expect(focusOn('#ffffff', '#eeeeee', '#222222')).toBe('#222222');
     expect(focusOn('#ffffff', '#000000', '#222222')).toBe('#000000');

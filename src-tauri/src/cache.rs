@@ -54,6 +54,20 @@ impl Cache {
         }
     }
 
+    pub(crate) fn clear(&mut self) {
+        self.map.clear();
+        self.order.clear();
+    }
+
+    /// Drops every translation of `text`, whatever the target and formality.
+    pub(crate) fn forget(&mut self, text: &str) {
+        let text = normalize(text);
+        self.order
+            .retain(|key| key.splitn(4, '\u{1}').nth(3) != Some(text.as_str()));
+        self.map
+            .retain(|key, _| key.splitn(4, '\u{1}').nth(3) != Some(text.as_str()));
+    }
+
     pub(crate) fn snapshot(&self) -> Vec<CacheEntry> {
         self.order
             .iter()
@@ -63,18 +77,22 @@ impl Cache {
     }
 }
 
-fn cache_key(text: &str, target: &str, formality: &str) -> String {
+fn normalize(text: &str) -> String {
     let normalized = text.replace("\r\n", "\n");
-    let mut key = format!("v4\u{1}{target}\u{1}{formality}\u{1}");
+    let mut result = String::with_capacity(normalized.len());
     let mut in_space = false;
     for ch in normalized.trim().chars() {
         let space = matches!(ch, ' ' | '\t');
         if !space || !in_space {
-            key.push(if space { ' ' } else { ch });
+            result.push(if space { ' ' } else { ch });
         }
         in_space = space;
     }
-    key
+    result
+}
+
+fn cache_key(text: &str, target: &str, formality: &str) -> String {
+    format!("v4\u{1}{target}\u{1}{formality}\u{1}{}", normalize(text))
 }
 
 pub(crate) fn cache_lookup(
@@ -163,6 +181,26 @@ mod tests {
         assert_eq!(cache.snapshot().len(), CACHE_LIMIT);
         assert!(cache.lookup("1").is_none());
         assert!(cache.lookup("0").is_some());
+    }
+
+    #[test]
+    fn forgets_every_translation_of_a_deleted_text_and_nothing_else() {
+        let cached = |text: &str, target: &str, formality: &str| CacheEntry {
+            key: cache_key(text, target, formality),
+            ..entry(0)
+        };
+        let mut cache = Cache::from(vec![
+            cached("my  secret", "EN-US", "default"),
+            cached("my secret", "PT>DE", "more"),
+            cached("my secret plan", "EN-US", "default"),
+        ]);
+        cache.forget(" my secret ");
+        let left = cache.snapshot();
+        assert_eq!(left.len(), 1);
+        assert!(left[0].key.ends_with("my secret plan"));
+
+        cache.clear();
+        assert!(cache.snapshot().is_empty());
     }
 
     #[test]

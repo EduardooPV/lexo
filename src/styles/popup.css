@@ -20,10 +20,12 @@ body{
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
   max-height: 100vh;
+  /* Keeps a focused control clear of the title bar and the panel buttons. */
+  scroll-padding: 56px 0 84px;
   min-height: 100%;
 }
 
-main, section{ padding: 12px 16px 16px; }
+main{ padding: 12px 16px 16px; }
 
 .titlebar{
   display: flex;
@@ -31,12 +33,15 @@ main, section{ padding: 12px 16px 16px; }
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px 8px 14px;
-  background: color-mix(in srgb, var(--surface), transparent 25%);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--parchment), var(--ink) 5%);
   border-bottom: 1px solid var(--border);
   user-select: none;
   -webkit-user-select: none;
 }
-.titlebar-title{ font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+.titlebar-title{ margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .3px; }
 .titlebar-actions{ display: flex; gap: 2px; }
 
 .update-banner{
@@ -53,7 +58,7 @@ main, section{ padding: 12px 16px 16px; }
   min-width: 4ch;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -66,7 +71,6 @@ main, section{ padding: 12px 16px 16px; }
   font-size: 10.5px;
   letter-spacing: .02em;
   color: var(--gray);
-  opacity: .6;
 }
 
 .input-head{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -133,7 +137,7 @@ textarea{
   transition: border-color .15s, box-shadow .15s;
 }
 textarea:focus{ border-color: var(--gold); box-shadow: var(--ring); }
-textarea::placeholder{ color: var(--placeholder); font-style: italic; }
+textarea::placeholder{ color: var(--gray); font-style: italic; }
 
 .io-tools{ display: flex; gap: 8px; margin-top: 10px; }
 .io-tools .btn--primary{ flex: 1; }
@@ -166,7 +170,13 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 .writing-head{ display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .writing-title{ font-size: 12.5px; font-weight: 600; }
 .writing-corrected{ margin-top: 4px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
-.writing-corrected mark{ background: none; color: var(--gold); font-weight: 700; }
+.writing-corrected mark{
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline 2px var(--focus);
+  text-underline-offset: 3px;
+}
 .writing-issues{ margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.5; color: var(--gray); }
 .writing-issues del{ color: var(--red); }
 .writing-issues ins{ color: var(--ink); font-weight: 600; text-decoration: none; }
@@ -180,6 +190,8 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 #welcomeView #btnDeeplAccount{ margin-bottom: 18px; }
 
 .field{ display: flex; flex-direction: column; margin-bottom: 14px; }
+.field-row{ display: flex; gap: 10px; }
+.field-row > .field{ flex: 1 1 0; min-width: 0; }
 .field-inline{ flex-direction: row; align-items: center; gap: 10px; }
 .field-label{ margin-bottom: 6px; font-size: 13px; font-weight: 600; }
 .field-inline .field-label{ margin-bottom: 0; font-weight: 400; }
@@ -223,14 +235,6 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 }
 
 .usage{ margin: -6px 0 16px; }
-.usage-hint{
-  margin-top: 6px;
-  color: var(--gray);
-  font-family: var(--mono-font);
-  font-size: 10.5px;
-  text-align: center;
-}
-.usage-hint.is-high{ color: var(--red); }
 .settings-heading{ margin: 0 0 10px; font-size: 14px; }
 #formalityHint, #checkWritingHint{ margin: -8px 0 14px; }
 #historyView .panel-actions{ flex-wrap: wrap; }
@@ -269,7 +273,15 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
   color: var(--gray);
 }
 
-.panel-actions{ display: flex; gap: 10px; margin-top: 18px; }
+.panel-actions{ display: flex; gap: 10px; }
+.panel-footer{
+  position: sticky;
+  bottom: 0;
+  margin: 4px -16px -16px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--parchment);
+}
 .panel-actions > .btn{ flex: 1; }
 
 .history-search{ display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -296,7 +308,8 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
   margin: 0 -4px;
-  padding: 0 4px;
+  padding: 4px;
+  list-style: none;
 }
 
 .history-item{
@@ -310,9 +323,21 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
   cursor: pointer;
   transition: border-color .15s, background .15s;
 }
-.history-item:hover{ border-color: var(--border); background: var(--surface-strong); }
+.history-item:hover{ border-color: var(--border); }
 
-.history-body{ flex: 1; min-width: 0; }
+.history-body{
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.history-body > span{ display: block; }
 .history-pair{
   margin-bottom: 3px;
   font-family: var(--mono-font);
@@ -329,7 +354,7 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
   white-space: nowrap;
 }
 .history-actions{ display: flex; gap: 2px; flex: 0 0 auto; }
-.history-item .btn.is-pinned{ color: var(--gold); }
+.history-item .btn.is-pinned{ color: var(--focus); }
 .history-item .btn.is-pinned .icon{ fill: currentColor; }
 
 .empty-state{
@@ -349,8 +374,7 @@ textarea::placeholder{ color: var(--placeholder); font-style: italic; }
 }
 #app.is-custom-height > .titlebar,
 #app.is-custom-height > .update-banner{ flex: 0 0 auto; }
-#app.is-custom-height > main,
-#app.is-custom-height > section{
+#app.is-custom-height > main{
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
