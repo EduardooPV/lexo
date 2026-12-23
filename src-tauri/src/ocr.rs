@@ -68,7 +68,7 @@ fn capture(x: i32, y: i32, width: i32, height: i32) -> Result<Vec<u8>, String> {
             return Err("capture_error: could not read that screen region.".to_string());
         }
 
-        for pixel in pixels.chunks_exact_mut(4) {
+        for pixel in pixels.as_chunks_mut::<4>().0 {
             pixel[3] = 255;
         }
         Ok(pixels)

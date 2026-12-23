@@ -43,7 +43,7 @@ https://github.com/user-attachments/assets/c490ebe1-7e29-4074-b444-5d663b5d007e
 
 Download `x64-setup.exe` (or the `.msi`) from the [latest release](https://github.com/EduardooPV/lexo/releases/latest). Lexo runs on 64-bit Windows 10 and 11.
 
-The installers are not code-signed, so SmartScreen warns you the first time: click **More info** → **Run anyway**.
+The installers are not code-signed, so SmartScreen warns you the first time: click **More info** → **Run anyway**. On PCs with [Smart App Control](https://support.microsoft.com/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003) turned on, Windows may block Lexo without offering that option.
 
 Lexo checks for a new version when it starts and only installs it when you click **Update**.
 
