@@ -20,8 +20,8 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
-    "@vitest/coverage-v8": "^4.1.10",
-    "jsdom": "^29.1.1",
-    "vitest": "^4.1.10"
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "vitest": "^5.1.2"
   }
 }
