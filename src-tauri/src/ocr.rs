@@ -126,7 +126,7 @@ fn read(pixels: &[u8], width: i32, height: i32) -> Result<String, String> {
     let result = engine()?
         .RecognizeAsync(&bitmap)
         .map_err(fail("recognize"))?
-        .get()
+        .join()
         .map_err(fail("recognize"))?;
 
     let lines = result.Lines().map_err(fail("lines"))?;
