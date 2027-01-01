@@ -36,7 +36,7 @@ windows-sys = { version = "0.101", features = [
   # GetAsyncKeyState: tells whether the hotkey's modifiers are still held.
   "Win32_UI_Input_KeyboardAndMouse",
 ] }
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Foundation",
   "Foundation_Collections",
   "Globalization",
